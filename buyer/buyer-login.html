@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Buyer Login - CardArena</title>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+    
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="buyer-styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="auth-page">
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <a href="/" class="auth-logo">🎴 CardArena</a>
+                <h2>Welcome Back!</h2>
+                <p>Sign in to access your buyer account</p>
+            </div>
+            
+            <form id="loginForm" class="auth-form">
+                <div class="form-group">
+                    <label for="email">
+                        <i class="fas fa-envelope"></i>
+                        Email Address
+                    </label>
+                    <input type="email" id="email" name="email" required placeholder="you@example.com">
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">
+                        <i class="fas fa-lock"></i>
+                        Password
+                    </label>
+                    <div class="password-wrapper">
+                        <input type="password" id="password" name="password" required placeholder="Enter your password">
+                        <button type="button" class="toggle-password" data-target="password">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="form-options">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="rememberMe">
+                        <span>Remember me</span>
+                    </label>
+                    <a href="#" id="forgotPassword" class="forgot-link">Forgot Password?</a>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-full">
+                    <i class="fas fa-sign-in-alt"></i> Sign In
+                </button>
+            </form>
+            
+            <div class="auth-footer">
+                <p>Don't have an account? <a href="buyer-register.html">Create an account</a></p>
+                <p class="seller-link">Want to sell? <a href="/seller/seller-register.html">Register as Seller</a></p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Forgot Password Modal -->
+    <div id="forgotModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Reset Password</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Enter your email address and we'll send you a link to reset your password.</p>
+                <input type="email" id="resetEmail" placeholder="your@email.com" class="form-input">
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancelReset">Cancel</button>
+                <button class="btn btn-primary" id="sendResetLink">Send Reset Link</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="/js/firebase-config.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/utils.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initialize password toggle
+            document.querySelectorAll('.toggle-password').forEach(button => {
+                button.addEventListener('click', () => {
+                    const targetId = button.dataset.target;
+                    const input = document.getElementById(targetId);
+                    const icon = button.querySelector('i');
+                    
+                    if (input.type === 'password') {
+                        input.type = 'text';
+                        icon.classList.remove('fa-eye');
+                        icon.classList.add('fa-eye-slash');
+                    } else {
+                        input.type = 'password';
+                        icon.classList.remove('fa-eye-slash');
+                        icon.classList.add('fa-eye');
+                    }
+                });
+            });
+            
+            // Login form handler
+            document.getElementById('loginForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                
+                const email = document.getElementById('email').value;
+                const password = document.getElementById('password').value;
+                const rememberMe = document.getElementById('rememberMe').checked;
+                
+                if (!email || !password) {
+                    Utils.showToast('Please fill in all fields', 'error');
+                    return;
+                }
+                
+                const submitBtn = e.target.querySelector('button[type="submit"]');
+                Utils.showLoading(submitBtn);
+                
+                const result = await authManager.loginBuyer(email, password);
+                
+                if (result.success) {
+                    Utils.showToast('Login successful! Redirecting...');
+                    if (rememberMe) {
+                        Utils.setCookie('remembered_email', email, 30);
+                    }
+                    setTimeout(() => {
+                        window.location.href = 'marketplace.html';
+                    }, 1500);
+                } else {
+                    Utils.showToast(result.error, 'error');
+                }
+                
+                Utils.hideLoading(submitBtn);
+            });
+            
+            // Forgot password
+            const forgotLink = document.getElementById('forgotPassword');
+            const modal = document.getElementById('forgotModal');
+            
+            forgotLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                modal.style.display = 'flex';
+            });
+            
+            document.querySelector('.modal-close').addEventListener('click', () => {
+                modal.style.display = 'none';
+            });
+            
+            document.getElementById('cancelReset').addEventListener('click', () => {
+                modal.style.display = 'none';
+            });
+            
+            document.getElementById('sendResetLink').addEventListener('click', async () => {
+                const email = document.getElementById('resetEmail').value;
+                if (!email) {
+                    Utils.showToast('Please enter your email address', 'error');
+                    return;
+                }
+                
+                const result = await authManager.resetPassword(email);
+                if (result.success) {
+                    Utils.showToast(result.message);
+                    modal.style.display = 'none';
+                    document.getElementById('resetEmail').value = '';
+                } else {
+                    Utils.showToast(result.error, 'error');
+                }
+            });
+        });
+    </script>
+    <!-- Translation System -->
+<script src="/js/translations.js"></script>
+</body>
+</html>

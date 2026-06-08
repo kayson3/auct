@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>My Watchlist - CardArena</title>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    
+    <link rel="stylesheet" href="/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #F8FAFC;
+            color: #0F172A;
+        }
+        
+        /* Header Styles */
+        .marketplace-header {
+            background: white;
+            border-bottom: 1px solid #E2E8F0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            background: rgba(255,255,255,0.98);
+        }
+        
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+        
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 24px;
+            font-weight: 700;
+            text-decoration: none;
+            color: #0F172A;
+        }
+        
+        .logo-icon {
+            font-size: 28px;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+        
+        .icon-btn {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 10px;
+            transition: all 0.2s;
+            color: #475569;
+        }
+        
+        .icon-btn:hover {
+            background: #F1F5F9;
+        }
+        
+        .user-menu {
+            position: relative;
+        }
+        
+        .user-dropdown {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            min-width: 220px;
+            display: none;
+            z-index: 1000;
+            margin-top: 8px;
+            border: 1px solid #E2E8F0;
+        }
+        
+        .user-dropdown.show {
+            display: block;
+            animation: slideDown 0.2s ease;
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .user-dropdown a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            color: #334155;
+            text-decoration: none;
+            transition: background 0.2s;
+            font-size: 14px;
+        }
+        
+        .user-dropdown a:hover {
+            background: #F8FAFC;
+        }
+        
+        .user-dropdown hr {
+            margin: 8px 0;
+            border: none;
+            border-top: 1px solid #E2E8F0;
+        }
+        
+        /* Main Content */
+        .marketplace-main {
+            padding: 60px 0;
+        }
+        
+        .marketplace-header-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        
+        .marketplace-header-info h1 {
+            font-size: 32px;
+            font-weight: 700;
+            color: #0F172A;
+        }
+        
+        .auction-count {
+            color: #64748B;
+            font-size: 14px;
+        }
+        
+        /* Auction Grid */
+        .auctions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 24px;
+        }
+        
+        .auction-card {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 1px solid #E2E8F0;
+            position: relative;
+        }
+        
+        .auction-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.1);
+        }
+        
+        .auction-image {
+            position: relative;
+            height: 200px;
+            overflow: hidden;
+        }
+        
+        .auction-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.3s ease;
+        }
+        
+        .auction-card:hover .auction-image img {
+            transform: scale(1.05);
+        }
+        
+        .auction-category {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            backdrop-filter: blur(4px);
+        }
+        
+        .graded-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: linear-gradient(135deg, #F59E0B, #D97706);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 600;
+            z-index: 2;
+        }
+        
+        .watchlist-btn {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            background: rgba(255,255,255,0.9);
+            border: none;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            z-index: 2;
+        }
+        
+        .watchlist-btn:hover {
+            background: white;
+            transform: scale(1.1);
+        }
+        
+        .watchlist-btn.active {
+            background: #EF4444;
+        }
+        
+        .watchlist-btn.active i {
+            color: white;
+        }
+        
+        .watchlist-btn i {
+            color: #EF4444;
+            font-size: 1rem;
+        }
+        
+        .auction-details {
+            padding: 16px;
+        }
+        
+        .auction-details h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #0F172A;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .auction-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 12px;
+        }
+        
+        .card-number {
+            background: #F1F5F9;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            color: #475569;
+        }
+        
+        .seller-name {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            color: #64748B;
+        }
+        
+        .seller-name i {
+            font-size: 10px;
+        }
+        
+        .auction-price {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 8px;
+        }
+        
+        .price-label {
+            font-size: 0.75rem;
+            color: #6B7280;
+        }
+        
+        .price-value {
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: #2563EB;
+        }
+        
+        .auction-stats {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            font-size: 0.75rem;
+            color: #6B7280;
+        }
+        
+        .auction-stats i {
+            margin-right: 4px;
+        }
+        
+        .remove-watchlist-btn {
+            margin-top: 12px;
+            width: 100%;
+            background: #FEE2E2;
+            color: #991B1B;
+            border: none;
+            padding: 8px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .remove-watchlist-btn:hover {
+            background: #FECACA;
+        }
+        
+        /* Empty State */
+        .empty-watchlist {
+            text-align: center;
+            padding: 80px 20px;
+            background: white;
+            border-radius: 20px;
+            border: 1px solid #E2E8F0;
+            grid-column: 1 / -1;
+        }
+        
+        .empty-watchlist-icon {
+            font-size: 80px;
+            color: #CBD5E1;
+            margin-bottom: 24px;
+        }
+        
+        .empty-watchlist h2 {
+            font-size: 28px;
+            font-weight: 600;
+            color: #0F172A;
+            margin-bottom: 12px;
+        }
+        
+        .empty-watchlist p {
+            color: #64748B;
+            margin-bottom: 32px;
+            font-size: 16px;
+        }
+        
+        .browse-btn {
+            background: linear-gradient(135deg, #2563EB, #1D4ED8);
+            color: white;
+            border: none;
+            padding: 14px 32px;
+            border-radius: 40px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+        
+        .browse-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(37,99,235,0.3);
+        }
+        
+        /* Loading Skeleton */
+        .loading-skeleton {
+            display: flex;
+            gap: 24px;
+            justify-content: center;
+            flex-wrap: wrap;
+            grid-column: 1 / -1;
+        }
+        
+        .skeleton-card {
+            width: 280px;
+            height: 360px;
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+            border-radius: 16px;
+        }
+        
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        
+        /* Notification */
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: white;
+            padding: 12px 20px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 10000;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .notification-success {
+            border-left: 4px solid #10B981;
+        }
+        
+        .notification-success i {
+            color: #10B981;
+        }
+        
+        .notification-error {
+            border-left: 4px solid #EF4444;
+        }
+        
+        .notification-error i {
+            color: #EF4444;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 0 16px;
+            }
+            
+            .marketplace-header-info h1 {
+                font-size: 24px;
+            }
+            
+            .empty-watchlist {
+                padding: 40px 20px;
+            }
+            
+            .empty-watchlist h2 {
+                font-size: 22px;
+            }
+            
+            .auctions-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="marketplace-header">
+        <div class="container">
+            <div class="header-top">
+                <a href="/" class="logo">
+                    <span class="logo-icon">🎴</span>
+                    <span>CardArena</span>
+                </a>
+                <div class="header-actions">
+                    <button class="icon-btn" id="backBtn">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <div class="user-menu">
+                        <button class="icon-btn" id="userMenuBtn">
+                            <i class="fas fa-user-circle"></i>
+                        </button>
+                        <div class="user-dropdown" id="userDropdown">
+                            <a href="my-bids.html"><i class="fas fa-gavel"></i> My Bids</a>
+                            <a href="watchlist.html"><i class="far fa-heart"></i> Watchlist</a>
+                            <a href="collections.html"><i class="fas fa-box"></i> Collections</a>
+                            <a href="wallet.html"><i class="fas fa-wallet"></i> Wallet</a>
+                            <a href="profile.html"><i class="fas fa-user"></i> My Profile</a>
+                            <hr>
+                            <a href="#" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="marketplace-main">
+        <div class="container">
+            <div class="marketplace-header-info">
+                <h1><i class="far fa-heart"></i> My Watchlist</h1>
+                <span id="watchlistCount" class="auction-count">0 items</span>
+            </div>
+            
+            <div class="auctions-grid" id="watchlistGrid">
+                <div class="loading-skeleton">
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/firebase-config.js"></script>
+    <script src="/js/auth.js"></script>
+    <script>
+        let currentUser = null;
+        let watchlistItems = [];
+        let watchlistUnsubscribe = null;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            console.log('Watchlist page loading...');
+            await checkAuth();
+            await setupWatchlistListener();
+            initEventListeners();
+        });
+
+        async function checkAuth() {
+            return new Promise((resolve) => {
+                const unsubscribe = auth.onAuthStateChanged((user) => {
+                    currentUser = user;
+                    unsubscribe();
+                    console.log('Auth state - User:', currentUser ? currentUser.email : 'No user');
+                    resolve();
+                });
+            });
+        }
+
+        function setupWatchlistListener() {
+            if (!db) {
+                console.error('Firestore not available');
+                showNotification('Firestore not available', 'error');
+                return;
+            }
+            
+            if (!currentUser) {
+                console.log('No user logged in');
+                showNotification('Please login to view watchlist', 'error');
+                setTimeout(() => {
+                    window.location.href = 'buyer-login.html';
+                }, 2000);
+                return;
+            }
+            
+            if (watchlistUnsubscribe) {
+                watchlistUnsubscribe();
+            }
+            
+            console.log('Setting up watchlist listener for user:', currentUser.uid);
+            
+            const watchlistQuery = db.collection('watchlists')
+                .where('userId', '==', currentUser.uid)
+                .orderBy('addedAt', 'desc');
+            
+            watchlistUnsubscribe = watchlistQuery.onSnapshot((snapshot) => {
+                console.log('Watchlist snapshot received. Size:', snapshot.size);
+                
+                watchlistItems = [];
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    console.log('Watchlist item:', data.auctionName);
+                    watchlistItems.push({ id: doc.id, ...data });
+                });
+                
+                renderWatchlist();
+                
+            }, (error) => {
+                console.error('Error in watchlist listener:', error);
+                showNotification('Error loading watchlist: ' + error.message, 'error');
+            });
+        }
+
+        function formatPrice(price) {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: 2
+            }).format(price);
+        }
+
+        function formatTimeRemaining(endTime) {
+            if (!endTime) return 'Ended';
+            const now = new Date();
+            const end = new Date(endTime);
+            const diff = end - now;
+            
+            if (diff <= 0) return 'Ended';
+            
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (86400000)) / 3600000);
+            const minutes = Math.floor((diff % 3600000) / 60000);
+            
+            if (days > 0) return `${days}d ${hours}h`;
+            if (hours > 0) return `${hours}h ${minutes}m`;
+            return `${minutes}m`;
+        }
+
+        async function removeFromWatchlist(auctionId, event) {
+    if (event) event.stopPropagation();
+    
+    if (!currentUser) {
+        showNotification('Please login first', 'error');
+        return;
+    }
+    
+    try {
+        // Query to find the watchlist item by auctionId and userId
+        const watchlistQuery = await db.collection('watchlists')
+            .where('userId', '==', currentUser.uid)
+            .where('auctionId', '==', auctionId)
+            .get();
+        
+        if (!watchlistQuery.empty) {
+            // Delete the document
+            await watchlistQuery.docs[0].ref.delete();
+            console.log('Removed from watchlist:', auctionId);
+            showNotification('Removed from watchlist', 'success');
+            
+            // Refresh the watchlist display
+            await setupWatchlistListener();
+        } else {
+            showNotification('Item not found in watchlist', 'error');
+        }
+    } catch (error) {
+        console.error('Error removing from watchlist:', error);
+        showNotification('Error: ' + error.message, 'error');
+    }
+}
+function renderWatchlist() {
+    const grid = document.getElementById('watchlistGrid');
+    const countElem = document.getElementById('watchlistCount');
+    
+    if (!grid) return;
+    
+    console.log('Rendering watchlist with', watchlistItems.length, 'items');
+    
+    if (watchlistItems.length === 0) {
+        grid.innerHTML = `
+            <div class="empty-watchlist">
+                <div class="empty-watchlist-icon">
+                    <i class="far fa-heart"></i>
+                </div>
+                <h2>Your watchlist is empty</h2>
+                <p>Save your favorite auctions to track them here</p>
+                <a href="marketplace.html" class="browse-btn">
+                    Browse Auctions <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+        `;
+        if (countElem) countElem.textContent = '0 items';
+        return;
+    }
+    
+    if (countElem) {
+        countElem.textContent = `${watchlistItems.length} ${watchlistItems.length === 1 ? 'item' : 'items'}`;
+    }
+    
+    grid.innerHTML = watchlistItems.map(item => `
+        <div class="auction-card" onclick="window.location.href='auction-detail.html?id=${item.auctionId}'">
+            <div class="auction-image">
+                <img src="${item.auctionImage || 'https://placehold.co/300x300?text=Card+Image'}" alt="${item.auctionName}" loading="lazy" onerror="this.src='https://placehold.co/300x300?text=Card+Image'">
+                <span class="auction-category">${item.category || 'Trading Card'}</span>
+                ${item.gradedBy ? `<span class="graded-badge">${item.gradedBy}</span>` : ''}
+                <button class="watchlist-btn active" onclick="removeFromWatchlist('${item.auctionId}', event)">
+                    <i class="fas fa-heart"></i>
+                </button>
+            </div>
+            <div class="auction-details">
+                <h3>${item.auctionName}</h3>
+                <div class="auction-meta">
+                    <span class="card-number">#${item.cardNumber || 'N/A'}</span>
+                    <span class="seller-name">
+                        <i class="fas fa-store"></i> ${item.sellerName || 'Seller'}
+                    </span>
+                </div>
+                <div class="auction-price">
+                    <span class="price-label">Current Bid</span>
+                    <span class="price-value">${formatPrice(item.currentBid || 0)}</span>
+                </div>
+                <div class="auction-stats">
+                    <span><i class="fas fa-gavel"></i> ${item.bidCount || 0} bids</span>
+                    <span class="auction-time">
+                        <i class="far fa-clock"></i>
+                        <span>${formatTimeRemaining(item.endTime)}</span>
+                    </span>
+                </div>
+                ${item.condition ? `
+                    <div style="margin-top: 8px; font-size: 11px; color: #64748B;">
+                        <i class="fas fa-clipboard-list"></i> ${item.condition}
+                    </div>
+                ` : ''}
+                <button class="remove-watchlist-btn" onclick="removeFromWatchlist('${item.auctionId}', event)">
+                    <i class="fas fa-trash"></i> Remove from Watchlist
+                </button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function initEventListeners() {
+            // Back button
+            const backBtn = document.getElementById('backBtn');
+            if (backBtn) {
+                backBtn.addEventListener('click', () => {
+                    window.location.href = 'marketplace.html';
+                });
+            }
+            
+            // User menu dropdown
+            const userMenuBtn = document.getElementById('userMenuBtn');
+            const userDropdown = document.getElementById('userDropdown');
+            
+            if (userMenuBtn && userDropdown) {
+                userMenuBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    userDropdown.classList.toggle('show');
+                });
+                
+                document.addEventListener('click', (e) => {
+                    if (userMenuBtn && userDropdown && !userMenuBtn.contains(e.target) && !userDropdown.contains(e.target)) {
+                        userDropdown.classList.remove('show');
+                    }
+                });
+            }
+            
+            // Logout button
+            const logoutBtn = document.getElementById('logoutBtn');
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', async (e) => {
+                    e.preventDefault();
+                    if (watchlistUnsubscribe) {
+                        watchlistUnsubscribe();
+                    }
+                    await auth.signOut();
+                    window.location.href = '/index.html';
+                });
+            }
+        }
+
+        function showNotification(message, type) {
+            const existingNotif = document.querySelector('.notification');
+            if (existingNotif) existingNotif.remove();
+            
+            const notification = document.createElement('div');
+            notification.className = `notification notification-${type}`;
+            notification.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i> ${message}`;
+            document.body.appendChild(notification);
+            setTimeout(() => notification.classList.add('show'), 10);
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+        
+        // Make removeFromWatchlist globally accessible
+        window.removeFromWatchlist = removeFromWatchlist;
+    </script>
+    <!-- Translation System -->
+<script src="/js/translations.js"></script>
+</body>
+</html>

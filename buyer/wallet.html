@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>My Wallet - CardArena</title>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    
+    <link rel="stylesheet" href="/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: #F8FAFC; color: #0F172A; }
+        
+        /* Header Styles */
+        .marketplace-header {
+            background: white;
+            border-bottom: 1px solid #E2E8F0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            background: rgba(255,255,255,0.98);
+        }
+        
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+        
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 24px;
+            font-weight: 700;
+            text-decoration: none;
+            color: #0F172A;
+        }
+        
+        .logo-icon { font-size: 28px; }
+        
+        .header-actions {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+        
+        .icon-btn {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 10px;
+            transition: all 0.2s;
+            color: #475569;
+        }
+        
+        .icon-btn:hover { background: #F1F5F9; }
+        
+        .user-menu { position: relative; }
+        
+        .user-dropdown {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            min-width: 220px;
+            display: none;
+            z-index: 1000;
+            margin-top: 8px;
+            border: 1px solid #E2E8F0;
+        }
+        
+        .user-dropdown.show { display: block; animation: slideDown 0.2s ease; }
+        
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .user-dropdown a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            color: #334155;
+            text-decoration: none;
+            transition: background 0.2s;
+            font-size: 14px;
+        }
+        
+        .user-dropdown a:hover { background: #F8FAFC; }
+        .user-dropdown hr { margin: 8px 0; border: none; border-top: 1px solid #E2E8F0; }
+        
+        /* Wallet Main Content */
+        .wallet-main {
+            padding: 60px 0;
+        }
+        
+        /* Balance Card */
+        .balance-card {
+            background: linear-gradient(135deg, #2563EB, #1E40AF);
+            border-radius: 24px;
+            padding: 32px;
+            color: white;
+            margin-bottom: 32px;
+            box-shadow: 0 8px 24px rgba(37,99,235,0.2);
+        }
+        
+        .balance-label {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 8px;
+        }
+        
+        .balance-amount {
+            font-size: 48px;
+            font-weight: 800;
+            margin-bottom: 24px;
+        }
+        
+        .balance-actions {
+            display: flex;
+            gap: 16px;
+        }
+        
+        .btn-light {
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 12px 24px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: white;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-light:hover {
+            background: rgba(255,255,255,0.25);
+            transform: translateY(-2px);
+        }
+        
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid #E2E8F0;
+            transition: all 0.2s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            background: #EFF6FF;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 12px;
+        }
+        
+        .stat-icon i {
+            font-size: 24px;
+            color: #2563EB;
+        }
+        
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #0F172A;
+            margin-bottom: 4px;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: #64748B;
+        }
+        
+        /* Transactions Section */
+        .transactions-section {
+            background: white;
+            border-radius: 20px;
+            border: 1px solid #E2E8F0;
+            overflow: hidden;
+        }
+        
+        .transactions-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid #E2E8F0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .transactions-header h2 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #0F172A;
+        }
+        
+        .transactions-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .transactions-table th,
+        .transactions-table td {
+            padding: 16px 20px;
+            text-align: left;
+            border-bottom: 1px solid #F1F5F9;
+        }
+        
+        .transactions-table th {
+            background: #F8FAFC;
+            font-weight: 600;
+            color: #475569;
+            font-size: 13px;
+        }
+        
+        .transactions-table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .transaction-type {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .type-deposit {
+            background: #D1FAE5;
+            color: #065F46;
+        }
+        
+        .type-bid {
+            background: #EFF6FF;
+            color: #2563EB;
+        }
+        
+        .type-withdrawal {
+            background: #FEF3C7;
+            color: #92400E;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .status-completed {
+            background: #D1FAE5;
+            color: #065F46;
+        }
+        
+        .status-pending {
+            background: #FEF3C7;
+            color: #92400E;
+        }
+        
+        .amount-positive {
+            color: #10B981;
+            font-weight: 600;
+        }
+        
+        .amount-negative {
+            color: #EF4444;
+            font-weight: 600;
+        }
+        
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 24px;
+            max-width: 500px;
+            width: 90%;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 24px;
+            border-bottom: 1px solid #E2E8F0;
+        }
+        
+        .modal-header h3 {
+            font-size: 20px;
+            font-weight: 600;
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #94A3B8;
+        }
+        
+        .modal-body {
+            padding: 24px;
+        }
+        
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            padding: 20px 24px;
+            border-top: 1px solid #E2E8F0;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #374151;
+            font-size: 14px;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #2563EB;
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+        }
+        
+        .form-group small {
+            display: block;
+            margin-top: 4px;
+            font-size: 12px;
+            color: #64748B;
+        }
+        
+        .payment-methods {
+            display: flex;
+            gap: 12px;
+            margin-top: 8px;
+        }
+        
+        .payment-method {
+            flex: 1;
+            padding: 16px;
+            border: 2px solid #E2E8F0;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .payment-method:hover {
+            border-color: #2563EB;
+        }
+        
+        .payment-method.selected {
+            border-color: #2563EB;
+            background: #EFF6FF;
+        }
+        
+        .payment-method i {
+            font-size: 28px;
+            margin-bottom: 8px;
+            display: block;
+        }
+        
+        .payment-method div {
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .btn-primary {
+            background: #2563EB;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary:hover {
+            background: #1D4ED8;
+            transform: translateY(-1px);
+        }
+        
+        .btn-secondary {
+            background: #F1F5F9;
+            color: #475569;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn-secondary:hover {
+            background: #E2E8F0;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            background: white;
+            border-radius: 20px;
+        }
+        
+        .empty-state-icon {
+            font-size: 48px;
+            color: #CBD5E1;
+            margin-bottom: 16px;
+        }
+        
+        .empty-state p {
+            color: #64748B;
+        }
+        
+        /* Notification */
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: white;
+            padding: 12px 20px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 10000;
+        }
+        
+        .notification.show { transform: translateX(0); }
+        
+        .notification-success { border-left: 4px solid #10B981; }
+        .notification-success i { color: #10B981; }
+        
+        .notification-error { border-left: 4px solid #EF4444; }
+        .notification-error i { color: #EF4444; }
+        
+        .notification-warning { border-left: 4px solid #F59E0B; }
+        .notification-warning i { color: #F59E0B; }
+        
+        @media (max-width: 768px) {
+            .container { padding: 0 16px; }
+            .balance-amount { font-size: 32px; }
+            .balance-actions { flex-direction: column; }
+            .stats-grid { grid-template-columns: 1fr; gap: 16px; }
+            .transactions-table th, .transactions-table td { padding: 12px 16px; }
+            .payment-methods { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <header class="marketplace-header">
+        <div class="container">
+            <div class="header-top">
+                <a href="/" class="logo">
+                    <span class="logo-icon">🎴</span>
+                    <span>CardArena</span>
+                </a>
+                <div class="header-actions">
+                    <button class="icon-btn" id="backBtn">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <div class="user-menu">
+                        <button class="icon-btn" id="userMenuBtn">
+                            <i class="fas fa-user-circle"></i>
+                        </button>
+                        <div class="user-dropdown" id="userDropdown">
+                            <a href="my-bids.html"><i class="fas fa-gavel"></i> My Bids</a>
+                            <a href="watchlist.html"><i class="far fa-heart"></i> Watchlist</a>
+                            <a href="collections.html"><i class="fas fa-box"></i> Collections</a>
+                            <a href="wallet.html"><i class="fas fa-wallet"></i> Wallet</a>
+                            <hr>
+                            <a href="#" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="wallet-main">
+        <div class="container">
+            <!-- Balance Card -->
+            <div class="balance-card">
+                <div class="balance-label">Available Balance</div>
+                <div class="balance-amount" id="availableBalance">$0.00</div>
+                <div class="balance-actions">
+                    <button class="btn-light" id="depositBtn">
+                        <i class="fas fa-plus"></i> Deposit Funds
+                    </button>
+                    <button class="btn-light" id="withdrawBtn">
+                        <i class="fas fa-arrow-up"></i> Withdraw Funds
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-arrow-down"></i></div>
+                    <div class="stat-value" id="totalDeposited">$0</div>
+                    <div class="stat-label">Total Deposited</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-gavel"></i></div>
+                    <div class="stat-value" id="totalSpent">$0</div>
+                    <div class="stat-label">Total Spent on Bids</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-clock"></i></div>
+                    <div class="stat-value" id="pendingWithdrawals">$0</div>
+                    <div class="stat-label">Pending Withdrawals</div>
+                </div>
+            </div>
+            
+            <!-- Transactions Section -->
+            <div class="transactions-section">
+                <div class="transactions-header">
+                    <h2><i class="fas fa-history"></i> Transaction History</h2>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="transactions-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Type</th>
+                                <th>Description</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactionsBody">
+                            <tr><td colspan="5" style="text-align: center; padding: 40px;">
+                                <div class="empty-state">
+                                    <div class="empty-state-icon"><i class="fas fa-receipt"></i></div>
+                                    <p>No transactions yet</p>
+                                </div>
+                            </td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Deposit Modal -->
+    <div id="depositModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Deposit Funds</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Amount (USD)</label>
+                    <input type="number" id="depositAmount" placeholder="Enter amount" min="10" step="10">
+                    <small>Minimum deposit: $10</small>
+                </div>
+                <div class="form-group">
+                    <label>Payment Method</label>
+                    <div class="payment-methods">
+                        <div class="payment-method selected" data-method="stripe">
+                            <i class="fab fa-stripe"></i>
+                            <div>Stripe</div>
+                        </div>
+                        <div class="payment-method" data-method="paystack">
+                            <i class="fas fa-credit-card"></i>
+                            <div>Paystack</div>
+                        </div>
+                        <div class="payment-method" data-method="flutterwave">
+                            <i class="fas fa-waveform"></i>
+                            <div>Flutterwave</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="cancelDeposit">Cancel</button>
+                <button class="btn-primary" id="confirmDeposit">Proceed to Payment</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Withdraw Modal -->
+    <div id="withdrawModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Withdraw Funds</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Amount (USD)</label>
+                    <input type="number" id="withdrawAmount" placeholder="Enter amount" min="50" step="10">
+                    <small>Minimum withdrawal: $50</small>
+                </div>
+                <div class="form-group">
+                    <label>Bank Name</label>
+                    <input type="text" id="bankName" placeholder="Enter bank name">
+                </div>
+                <div class="form-group">
+                    <label>Account Number</label>
+                    <input type="text" id="accountNumber" placeholder="Enter account number">
+                </div>
+                <div class="form-group">
+                    <label>Account Name</label>
+                    <input type="text" id="accountName" placeholder="Enter account holder name">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="cancelWithdraw">Cancel</button>
+                <button class="btn-primary" id="confirmWithdraw">Request Withdrawal</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/firebase-config.js"></script>
+    <script src="/js/auth.js"></script>
+    <script>
+        let currentUser = null;
+        let buyerData = null;
+        let selectedPaymentMethod = 'stripe';
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await checkAuth();
+            if (currentUser) {
+                await loadWalletData();
+                await loadTransactions();
+            }
+            initEventListeners();
+        });
+
+        async function checkAuth() {
+            return new Promise((resolve) => {
+                const unsubscribe = auth.onAuthStateChanged((user) => {
+                    currentUser = user;
+                    unsubscribe();
+                    if (!currentUser) {
+                        showNotification('Please login to access wallet', 'error');
+                        setTimeout(() => {
+                            window.location.href = 'buyer-login.html';
+                        }, 2000);
+                    }
+                    resolve();
+                });
+            });
+        }
+
+        async function loadWalletData() {
+            try {
+                const buyerDoc = await db.collection('buyers').doc(currentUser.uid).get();
+                if (buyerDoc.exists) {
+                    buyerData = buyerDoc.data();
+                    document.getElementById('availableBalance').textContent = formatPrice(buyerData.walletBalance || 0);
+                    document.getElementById('totalDeposited').textContent = formatPrice(buyerData.totalDeposited || 0);
+                    document.getElementById('totalSpent').textContent = formatPrice(buyerData.totalSpent || 0);
+                } else {
+                    buyerData = {
+                        uid: currentUser.uid,
+                        email: currentUser.email,
+                        walletBalance: 0,
+                        totalDeposited: 0,
+                        totalSpent: 0,
+                        createdAt: new Date().toISOString()
+                    };
+                    await db.collection('buyers').doc(currentUser.uid).set(buyerData);
+                    updateWalletDisplay();
+                }
+            } catch (error) {
+                console.error('Error loading wallet:', error);
+                showNotification('Failed to load wallet data', 'error');
+            }
+        }
+
+        function updateWalletDisplay() {
+            document.getElementById('availableBalance').textContent = formatPrice(buyerData.walletBalance || 0);
+            document.getElementById('totalDeposited').textContent = formatPrice(buyerData.totalDeposited || 0);
+            document.getElementById('totalSpent').textContent = formatPrice(buyerData.totalSpent || 0);
+        }
+
+        async function loadTransactions() {
+            try {
+                const transactionsSnapshot = await db.collection('transactions')
+                    .where('userId', '==', currentUser.uid)
+                    .orderBy('createdAt', 'desc')
+                    .limit(50)
+                    .get();
+                
+                const transactions = [];
+                transactionsSnapshot.forEach(doc => {
+                    transactions.push({ id: doc.id, ...doc.data() });
+                });
+                
+                displayTransactions(transactions);
+            } catch (error) {
+                console.error('Error loading transactions:', error);
+            }
+        }
+
+        function displayTransactions(transactions) {
+            const tbody = document.getElementById('transactionsBody');
+            
+            if (transactions.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 40px;"><div class="empty-state"><div class="empty-state-icon"><i class="fas fa-receipt"></i></div><p>No transactions yet</p></div></td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = transactions.map(txn => `
+                <tr>
+                    <td>${formatDate(txn.createdAt)}</td>
+                    <td><span class="transaction-type type-${txn.type}"><i class="fas ${getTypeIcon(txn.type)}"></i> ${getTypeLabel(txn.type)}</span></td>
+                    <td>${txn.description || ''}</td>
+                    <td class="${txn.amount > 0 ? 'amount-positive' : 'amount-negative'}">
+                        ${txn.amount > 0 ? '+' : ''}${formatPrice(Math.abs(txn.amount))}
+                    </td>
+                    <td><span class="status-badge status-${txn.status}">${txn.status}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        function getTypeIcon(type) {
+            switch(type) {
+                case 'deposit': return 'fa-arrow-down';
+                case 'bid': return 'fa-gavel';
+                case 'withdrawal': return 'fa-arrow-up';
+                default: return 'fa-circle';
+            }
+        }
+
+        function getTypeLabel(type) {
+            switch(type) {
+                case 'deposit': return 'Deposit';
+                case 'bid': return 'Bid Placed';
+                case 'withdrawal': return 'Withdrawal';
+                default: return type;
+            }
+        }
+
+        function formatDate(timestamp) {
+            if (!timestamp) return 'N/A';
+            let date;
+            if (timestamp.toDate) {
+                date = timestamp.toDate();
+            } else {
+                date = new Date(timestamp);
+            }
+            return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        async function depositFunds() {
+            const amount = parseFloat(document.getElementById('depositAmount').value);
+            
+            if (!amount || amount < 10) {
+                showNotification('Minimum deposit amount is $10', 'error');
+                return;
+            }
+            
+            const confirmBtn = document.getElementById('confirmDeposit');
+            confirmBtn.disabled = true;
+            confirmBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+            
+            try {
+                showNotification('Processing payment...', 'info');
+                await new Promise(resolve => setTimeout(resolve, 1500));
+                
+                const newBalance = (buyerData.walletBalance || 0) + amount;
+                const newTotalDeposited = (buyerData.totalDeposited || 0) + amount;
+                
+                await db.collection('buyers').doc(currentUser.uid).update({
+                    walletBalance: newBalance,
+                    totalDeposited: newTotalDeposited
+                });
+                
+                await db.collection('transactions').add({
+                    userId: currentUser.uid,
+                    type: 'deposit',
+                    amount: amount,
+                    description: `Deposit via ${selectedPaymentMethod.toUpperCase()}`,
+                    status: 'completed',
+                    createdAt: new Date().toISOString(),
+                    paymentMethod: selectedPaymentMethod
+                });
+                
+                buyerData.walletBalance = newBalance;
+                buyerData.totalDeposited = newTotalDeposited;
+                updateWalletDisplay();
+                
+                showNotification(`Successfully deposited ${formatPrice(amount)}!`, 'success');
+                document.getElementById('depositModal').style.display = 'none';
+                document.getElementById('depositAmount').value = '';
+                await loadTransactions();
+                
+            } catch (error) {
+                console.error('Deposit error:', error);
+                showNotification('Deposit failed: ' + error.message, 'error');
+            } finally {
+                confirmBtn.disabled = false;
+                confirmBtn.innerHTML = 'Proceed to Payment';
+            }
+        }
+
+        async function requestWithdrawal() {
+            const amount = parseFloat(document.getElementById('withdrawAmount').value);
+            const bankName = document.getElementById('bankName').value;
+            const accountNumber = document.getElementById('accountNumber').value;
+            const accountName = document.getElementById('accountName').value;
+            
+            if (!amount || amount < 50) {
+                showNotification('Minimum withdrawal amount is $50', 'error');
+                return;
+            }
+            
+            if (amount > (buyerData.walletBalance || 0)) {
+                showNotification('Insufficient balance', 'error');
+                return;
+            }
+            
+            if (!bankName || !accountNumber || !accountName) {
+                showNotification('Please fill in all bank details', 'error');
+                return;
+            }
+            
+            const confirmBtn = document.getElementById('confirmWithdraw');
+            confirmBtn.disabled = true;
+            confirmBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+            
+            try {
+                await db.collection('withdrawals').add({
+                    userId: currentUser.uid,
+                    userEmail: currentUser.email,
+                    amount: amount,
+                    bankName: bankName,
+                    accountNumber: accountNumber,
+                    accountName: accountName,
+                    status: 'pending',
+                    createdAt: new Date().toISOString()
+                });
+                
+                await db.collection('transactions').add({
+                    userId: currentUser.uid,
+                    type: 'withdrawal',
+                    amount: -amount,
+                    description: `Withdrawal request to ${bankName}`,
+                    status: 'pending',
+                    createdAt: new Date().toISOString()
+                });
+                
+                showNotification('Withdrawal request submitted for approval', 'success');
+                document.getElementById('withdrawModal').style.display = 'none';
+                document.getElementById('withdrawAmount').value = '';
+                document.getElementById('bankName').value = '';
+                document.getElementById('accountNumber').value = '';
+                document.getElementById('accountName').value = '';
+                await loadTransactions();
+                
+            } catch (error) {
+                console.error('Withdrawal error:', error);
+                showNotification('Failed to submit withdrawal: ' + error.message, 'error');
+            } finally {
+                confirmBtn.disabled = false;
+                confirmBtn.innerHTML = 'Request Withdrawal';
+            }
+        }
+
+        function formatPrice(price) {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: 2
+            }).format(price);
+        }
+
+        function initEventListeners() {
+            document.getElementById('backBtn').addEventListener('click', () => {
+                window.location.href = 'marketplace.html';
+            });
+            
+            document.getElementById('depositBtn').addEventListener('click', () => {
+                document.getElementById('depositModal').style.display = 'flex';
+            });
+            
+            document.getElementById('withdrawBtn').addEventListener('click', () => {
+                document.getElementById('withdrawModal').style.display = 'flex';
+            });
+            
+            document.getElementById('cancelDeposit').addEventListener('click', () => {
+                document.getElementById('depositModal').style.display = 'none';
+                document.getElementById('depositAmount').value = '';
+            });
+            
+            document.getElementById('confirmDeposit').addEventListener('click', depositFunds);
+            
+            document.getElementById('cancelWithdraw').addEventListener('click', () => {
+                document.getElementById('withdrawModal').style.display = 'none';
+            });
+            
+            document.getElementById('confirmWithdraw').addEventListener('click', requestWithdrawal);
+            
+            document.querySelectorAll('.payment-method').forEach(method => {
+                method.addEventListener('click', () => {
+                    document.querySelectorAll('.payment-method').forEach(m => m.classList.remove('selected'));
+                    method.classList.add('selected');
+                    selectedPaymentMethod = method.dataset.method;
+                });
+            });
+            
+            document.querySelectorAll('.modal-close').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.getElementById('depositModal').style.display = 'none';
+                    document.getElementById('withdrawModal').style.display = 'none';
+                });
+            });
+            
+            window.addEventListener('click', (e) => {
+                if (e.target === document.getElementById('depositModal')) {
+                    document.getElementById('depositModal').style.display = 'none';
+                }
+                if (e.target === document.getElementById('withdrawModal')) {
+                    document.getElementById('withdrawModal').style.display = 'none';
+                }
+            });
+            
+            const userMenuBtn = document.getElementById('userMenuBtn');
+            const userDropdown = document.getElementById('userDropdown');
+            
+            if (userMenuBtn) {
+                userMenuBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    userDropdown.classList.toggle('show');
+                });
+            }
+            
+            document.addEventListener('click', (e) => {
+                if (userMenuBtn && !userMenuBtn.contains(e.target) && userDropdown && !userDropdown.contains(e.target)) {
+                    userDropdown.classList.remove('show');
+                }
+            });
+            
+            document.getElementById('logoutBtn').addEventListener('click', async (e) => {
+                e.preventDefault();
+                await auth.signOut();
+                window.location.href = '/index.html';
+            });
+        }
+
+        function showNotification(message, type) {
+            const existingNotif = document.querySelector('.notification');
+            if (existingNotif) existingNotif.remove();
+            
+            const notification = document.createElement('div');
+            notification.className = `notification notification-${type}`;
+            notification.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'warning' ? 'fa-exclamation-triangle' : 'fa-exclamation-circle'}"></i> ${message}`;
+            document.body.appendChild(notification);
+            setTimeout(() => notification.classList.add('show'), 10);
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+    </script>
+    <!-- Translation System -->
+<script src="/js/translations.js"></script>
+</body>
+</html>

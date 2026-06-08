@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Messages - CardArena Seller</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    
+    <link rel="stylesheet" href="/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: #F8FAFC; color: #0F172A; }
+        
+        .container { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+        .marketplace-header { background: white; border-bottom: 1px solid #E2E8F0; position: sticky; top: 0; z-index: 100; }
+        .header-top { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+        .logo { display: flex; align-items: center; gap: 8px; font-size: 24px; font-weight: 700; text-decoration: none; color: #0F172A; }
+        .logo-icon { font-size: 28px; }
+        .header-actions { display: flex; gap: 16px; align-items: center; }
+        .icon-btn { background: none; border: none; font-size: 20px; cursor: pointer; padding: 8px; border-radius: 10px; color: #475569; }
+        .icon-btn:hover { background: #F1F5F9; }
+        .user-menu { position: relative; }
+        .user-dropdown { position: absolute; top: 100%; right: 0; background: white; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); min-width: 220px; display: none; z-index: 1000; margin-top: 8px; border: 1px solid #E2E8F0; }
+        .user-dropdown.show { display: block; animation: slideDown 0.2s ease; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .user-dropdown a { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: #334155; text-decoration: none; transition: background 0.2s; font-size: 14px; }
+        .user-dropdown a:hover { background: #F8FAFC; }
+        .user-dropdown hr { margin: 8px 0; border: none; border-top: 1px solid #E2E8F0; }
+        
+        .inbox-main { padding: 60px 0; }
+        .inbox-header { margin-bottom: 32px; }
+        .inbox-header h1 { font-size: 32px; font-weight: 700; display: flex; align-items: center; gap: 12px; }
+        .inbox-header h1 i { color: #2563EB; }
+        
+        .chat-list { background: white; border-radius: 20px; border: 1px solid #E2E8F0; overflow: hidden; }
+        .chat-item { display: flex; align-items: center; padding: 20px; border-bottom: 1px solid #E2E8F0; cursor: pointer; transition: all 0.2s; }
+        .chat-item:hover { background: #F8FAFC; }
+        .chat-item.unread { background: #EFF6FF; }
+        .chat-avatar { width: 56px; height: 56px; background: linear-gradient(135deg, #2563EB, #1E40AF); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 20px; margin-right: 16px; flex-shrink: 0; }
+        .chat-info { flex: 1; }
+        .chat-buyer-name { font-weight: 600; color: #0F172A; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+        .unread-badge { background: #2563EB; color: white; font-size: 10px; padding: 2px 8px; border-radius: 20px; }
+        .chat-last-message { font-size: 13px; color: #64748B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300px; }
+        .chat-auction-name { font-size: 12px; color: #2563EB; margin-top: 4px; }
+        .chat-time { font-size: 12px; color: #94A3B8; flex-shrink: 0; }
+        
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 2000; }
+        .chat-modal { max-width: 600px; width: 90%; height: 600px; background: white; border-radius: 24px; display: flex; flex-direction: column; overflow: hidden; animation: slideIn 0.3s ease; }
+        @keyframes slideIn { from { transform: translateY(-50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .chat-modal-header { background: linear-gradient(135deg, #2563EB, #1E40AF); color: white; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .chat-modal-header h3 { font-size: 18px; font-weight: 600; }
+        .modal-close-btn { background: none; border: none; color: white; font-size: 24px; cursor: pointer; }
+        .chat-modal-body { flex: 1; overflow-y: auto; padding: 20px; background: #F8FAFC; }
+        .chat-modal-footer { padding: 16px; background: white; border-top: 1px solid #E2E8F0; display: flex; gap: 12px; }
+        .chat-modal-footer textarea { flex: 1; padding: 12px; border: 1px solid #E2E8F0; border-radius: 20px; font-size: 14px; font-family: inherit; resize: none; }
+        .chat-modal-footer textarea:focus { outline: none; border-color: #2563EB; }
+        .chat-send-modal-btn { background: #2563EB; color: white; border: none; padding: 0 20px; border-radius: 20px; font-weight: 600; cursor: pointer; }
+        
+        .message { margin-bottom: 16px; display: flex; flex-direction: column; }
+        .message-buyer { align-items: flex-start; }
+        .message-seller { align-items: flex-end; }
+        .message-bubble { max-width: 80%; padding: 10px 14px; border-radius: 16px; font-size: 13px; line-height: 1.4; }
+        .message-buyer .message-bubble { background: white; border: 1px solid #E2E8F0; border-bottom-left-radius: 4px; color: #0F172A; }
+        .message-seller .message-bubble { background: #2563EB; border-bottom-right-radius: 4px; color: white; }
+        .message-time { font-size: 10px; color: #64748B; margin-top: 4px; margin-left: 8px; margin-right: 8px; }
+        
+        .empty-state { text-align: center; padding: 60px 20px; }
+        .empty-state-icon { font-size: 64px; color: #CBD5E1; margin-bottom: 16px; }
+        .empty-state h3 { font-size: 20px; margin-bottom: 8px; }
+        .empty-state p { color: #64748B; }
+        
+        @media (max-width: 768px) { .container { padding: 0 16px; } .inbox-header h1 { font-size: 24px; } .chat-last-message { max-width: 150px; } .chat-modal { height: 100%; width: 100%; border-radius: 0; } }
+    </style>
+</head>
+<body>
+    <header class="marketplace-header">
+        <div class="container">
+            <div class="header-top">
+                <a href="/" class="logo"><span class="logo-icon">🎴</span><span>CardArena</span></a>
+                <div class="header-actions">
+                    <button class="icon-btn" id="backBtn"><i class="fas fa-arrow-left"></i></button>
+                    <div class="user-menu">
+                        <button class="icon-btn" id="userMenuBtn"><i class="fas fa-user-circle"></i></button>
+                        <div class="user-dropdown" id="userDropdown">
+                            <a href="dashboard.html"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                            <a href="auctions.html"><i class="fas fa-gavel"></i> My Auctions</a>
+                            <a href="inbox.html"><i class="fas fa-envelope"></i> Messages</a>
+                            <a href="wallet.html"><i class="fas fa-wallet"></i> Wallet</a>
+                            <hr>
+                            <a href="#" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="inbox-main">
+        <div class="container">
+            <div class="inbox-header">
+                <h1><i class="fas fa-envelope"></i> Messages</h1>
+            </div>
+            <div id="chatListContainer" class="chat-list">
+                <div class="empty-state"><div class="empty-state-icon"><i class="fas fa-inbox"></i></div><h3>No messages yet</h3><p>When buyers message you, they'll appear here.</p></div>
+            </div>
+        </div>
+    </main>
+
+    <div id="chatModal" class="modal">
+        <div class="chat-modal">
+            <div class="chat-modal-header">
+                <h3 id="modalChatTitle">Chat with Buyer</h3>
+                <button class="modal-close-btn" id="closeModalBtn">&times;</button>
+            </div>
+            <div class="chat-modal-body" id="modalChatMessages">
+                <div class="empty-state">Loading messages...</div>
+            </div>
+            <div class="chat-modal-footer">
+                <textarea id="modalChatInput" placeholder="Type your message..." rows="2" maxlength="500"></textarea>
+                <button class="chat-send-modal-btn" id="modalSendBtn">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/firebase-config.js"></script>
+    <script src="/js/auth.js"></script>
+    <script>
+        let currentUser = null;
+        let currentSellerId = null;
+        let chatRooms = [];
+        let currentChatRoom = null;
+        let currentChatAuctionId = null;
+        let chatUnsubscribe = null;
+        let modalChatUnsubscribe = null;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await checkAuth();
+            if (currentUser) {
+                await loadChatRooms();
+                setupRealtimeChatRooms();
+            }
+            initEventListeners();
+        });
+
+        async function checkAuth() {
+            return new Promise((resolve) => {
+                const unsubscribe = auth.onAuthStateChanged(async (user) => {
+                    currentUser = user;
+                    unsubscribe();
+                    if (!currentUser) {
+                        showNotification('Please login to access messages', 'error');
+                        setTimeout(() => window.location.href = 'seller-login.html', 2000);
+                    } else {
+                        const sellerDoc = await db.collection('sellers').doc(currentUser.uid).get();
+                        if (sellerDoc.exists) {
+                            currentSellerId = currentUser.uid;
+                        } else {
+                            showNotification('Seller account required', 'error');
+                            setTimeout(() => window.location.href = 'seller-login.html', 2000);
+                        }
+                    }
+                    resolve();
+                });
+            });
+        }
+
+        async function loadChatRooms() {
+            try {
+                const chatsSnapshot = await db.collection('chats')
+                    .where('sellerId', '==', currentSellerId)
+                    .orderBy('lastMessageTime', 'desc')
+                    .get();
+                
+                chatRooms = [];
+                chatsSnapshot.forEach(doc => {
+                    const chatData = doc.data();
+                    chatRooms.push({ id: doc.id, ...chatData });
+                });
+                
+                displayChatRooms();
+            } catch (error) {
+                console.error('Error loading chat rooms:', error);
+            }
+        }
+
+        function setupRealtimeChatRooms() {
+            const chatsQuery = db.collection('chats').where('sellerId', '==', currentSellerId);
+            chatsQuery.onSnapshot(() => loadChatRooms());
+        }
+
+        function displayChatRooms() {
+            const container = document.getElementById('chatListContainer');
+            if (chatRooms.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon"><i class="fas fa-inbox"></i></div><h3>No messages yet</h3><p>When buyers message you, they\'ll appear here.</p></div>';
+                return;
+            }
+            
+            container.innerHTML = chatRooms.map(room => {
+                const buyerName = room.buyerId === currentSellerId ? 'You' : (room.participantNames?.[room.buyerId] || 'Buyer');
+                return `
+                    <div class="chat-item ${room.unreadForSeller ? 'unread' : ''}" onclick="openChat('${room.id}', '${escapeHtml(buyerName)}', '${escapeHtml(room.auctionName || 'Auction')}', '${room.auctionId}')">
+                        <div class="chat-avatar"><i class="fas fa-user"></i></div>
+                        <div class="chat-info">
+                            <div class="chat-buyer-name">${escapeHtml(buyerName)}${room.unreadForSeller ? '<span class="unread-badge">New</span>' : ''}</div>
+                            <div class="chat-last-message">${escapeHtml(room.lastMessage || 'No messages yet')}</div>
+                            <div class="chat-auction-name">📦 ${escapeHtml(room.auctionName || 'Auction')}</div>
+                        </div>
+                        <div class="chat-time">${formatChatTime(room.lastMessageTime)}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function openChat(roomId, buyerName, auctionName, auctionId) {
+            currentChatRoom = roomId;
+            currentChatAuctionId = auctionId;
+            document.getElementById('modalChatTitle').textContent = `Chat with ${buyerName} about ${auctionName}`;
+            await loadChatMessages(roomId);
+            await markMessagesAsRead(roomId);
+            document.getElementById('chatModal').style.display = 'flex';
+        }
+
+        async function loadChatMessages(roomId) {
+            if (modalChatUnsubscribe) modalChatUnsubscribe();
+            const chatRef = db.collection('chats').doc(roomId);
+            modalChatUnsubscribe = chatRef.onSnapshot((doc) => {
+                if (doc.exists) displayModalMessages(doc.data().messages || []);
+                else document.getElementById('modalChatMessages').innerHTML = '<div class="empty-state">No messages yet</div>';
+            });
+        }
+
+        function displayModalMessages(messages) {
+            const container = document.getElementById('modalChatMessages');
+            if (!messages || messages.length === 0) {
+                container.innerHTML = '<div class="empty-state">No messages yet. Start the conversation!</div>';
+                return;
+            }
+            container.innerHTML = messages.map(msg => `
+                <div class="message message-${msg.senderId === currentSellerId ? 'seller' : 'buyer'}">
+                    <div class="message-bubble">${escapeHtml(msg.message)}</div>
+                    <div class="message-time">${formatChatTime(msg.timestamp)}</div>
+                </div>
+            `).join('');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function sendModalMessage() {
+            const input = document.getElementById('modalChatInput');
+            const message = input.value.trim();
+            if (!message || !currentChatRoom) return;
+            input.disabled = true;
+            try {
+                const chatRef = db.collection('chats').doc(currentChatRoom);
+                await chatRef.update({
+                    messages: firebase.firestore.FieldValue.arrayUnion({
+                        senderId: currentSellerId,
+                        senderName: currentUser.email,
+                        message: message,
+                        timestamp: new Date().toISOString(),
+                        read: false
+                    }),
+                    lastMessage: message,
+                    lastMessageTime: new Date().toISOString(),
+                    lastMessageSender: currentSellerId,
+                    unreadForBuyer: true
+                });
+                input.value = '';
+                input.disabled = false;
+            } catch (error) {
+                console.error('Error sending message:', error);
+                showNotification('Failed to send message', 'error');
+                input.disabled = false;
+            }
+        }
+
+        async function markMessagesAsRead(roomId) {
+            try { await db.collection('chats').doc(roomId).update({ unreadForSeller: false }); } catch(e) {}
+        }
+
+        function formatChatTime(timestamp) {
+            if (!timestamp) return 'Just now';
+            let date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+            const diffMins = Math.floor((new Date() - date) / 60000);
+            if (diffMins < 1) return 'Just now';
+            if (diffMins < 60) return `${diffMins} min ago`;
+            if (diffMins < 1440) return `${Math.floor(diffMins / 60)} hour${Math.floor(diffMins / 60) > 1 ? 's' : ''} ago`;
+            return date.toLocaleDateString();
+        }
+
+        function escapeHtml(text) { if (!text) return ''; const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
+
+        function initEventListeners() {
+            document.getElementById('backBtn').addEventListener('click', () => window.location.href = 'dashboard.html');
+            document.getElementById('modalSendBtn').addEventListener('click', sendModalMessage);
+            document.getElementById('closeModalBtn').addEventListener('click', () => { document.getElementById('chatModal').style.display = 'none'; if (modalChatUnsubscribe) modalChatUnsubscribe(); });
+            document.getElementById('modalChatInput').addEventListener('keypress', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendModalMessage(); } });
+            window.addEventListener('click', (e) => { if (e.target === document.getElementById('chatModal')) { document.getElementById('chatModal').style.display = 'none'; if (modalChatUnsubscribe) modalChatUnsubscribe(); } });
+            
+            const userMenuBtn = document.getElementById('userMenuBtn'); const userDropdown = document.getElementById('userDropdown');
+            if (userMenuBtn) userMenuBtn.addEventListener('click', (e) => { e.stopPropagation(); userDropdown.classList.toggle('show'); });
+            document.addEventListener('click', (e) => { if (!userMenuBtn?.contains(e.target) && !userDropdown?.contains(e.target)) userDropdown?.classList.remove('show'); });
+            document.getElementById('logoutBtn').addEventListener('click', async (e) => { e.preventDefault(); await auth.signOut(); window.location.href = '/index.html'; });
+        }
+
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = `notification notification-${type}`;
+            notification.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i> ${message}`;
+            document.body.appendChild(notification);
+            setTimeout(() => notification.classList.add('show'), 10);
+            setTimeout(() => { notification.classList.remove('show'); setTimeout(() => notification.remove(), 300); }, 3000);
+        }
+        
+        window.openChat = openChat;
+    </script>
+    <!-- Translation System -->
+<script src="/js/translations.js"></script>
+</body>
+</html>

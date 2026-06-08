@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Marketplace - CardArena</title>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+    
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="buyer-styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <header class="marketplace-header">
+        <div class="container">
+            <div class="header-top">
+                <div class="logo">
+                    <a href="/">
+                        <span class="logo-icon">🎴</span>
+                        <span class="logo-text">CardArena</span>
+                    </a>
+                </div>
+                <div class="header-actions">
+                    <button class="icon-btn" id="scanBtn">
+                        <i class="fas fa-camera"></i>
+                    </button>
+                    <button class="icon-btn" id="filterBtn">
+                        <i class="fas fa-sliders-h"></i>
+                    </button>
+                    <button class="icon-btn" id="watchlistBtn">
+                        <i class="far fa-heart"></i>
+                    </button>
+                    <div class="user-menu">
+                        <button class="icon-btn" id="userMenuBtn">
+                            <i class="fas fa-user-circle"></i>
+                        </button>
+                        <div class="user-dropdown" id="userDropdown">
+                            <a href="my-bids.html"><i class="fas fa-gavel"></i> My Bids</a>
+                            <a href="watchlist.html"><i class="far fa-heart"></i> Watchlist</a>
+                            <a href="collections.html"><i class="fas fa-box"></i> Collections</a>
+                            <a href="wallet.html"><i class="fas fa-wallet"></i> Wallet</a>
+                            <a href="profile.html"><i class="fas fa-user"></i> My Profile</a>
+                            <hr>
+                            <a href="#" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="search-bar">
+                <i class="fas fa-search"></i>
+                <input type="text" id="searchInput" placeholder="Search by card name, set, player, or category...">
+            </div>
+        </div>
+    </header>
+
+    <!-- Filter Sidebar -->
+    <div class="filter-sidebar" id="filterSidebar">
+        <div class="filter-header">
+            <h3>Filters</h3>
+            <button class="close-filter" id="closeFilter">&times;</button>
+        </div>
+        <div class="filter-body">
+            <div class="filter-group">
+                <label>Category</label>
+                <select id="categoryFilter">
+                    <option value="">All Categories</option>
+                    <option value="Pokemon">Pokemon</option>
+                    <option value="Sports">Sports Cards</option>
+                    <option value="Yu-Gi-Oh">Yu-Gi-Oh</option>
+                    <option value="Magic">Magic: The Gathering</option>
+                    <option value="One Piece">One Piece</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Sort By</label>
+                <select id="sortFilter">
+                    <option value="ending_soon">Ending Soon</option>
+                    <option value="newest">Newly Listed</option>
+                    <option value="highest_bid">Highest Bid</option>
+                    <option value="lowest_bid">Lowest Bid</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Condition</label>
+                <select id="conditionFilter">
+                    <option value="">All</option>
+                    <option value="Mint">Mint</option>
+                    <option value="Near Mint">Near Mint</option>
+                    <option value="Excellent">Excellent</option>
+                    <option value="Good">Good</option>
+                    <option value="Fair">Fair</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Grading Status</label>
+                <select id="gradedFilter">
+                    <option value="">All</option>
+                    <option value="graded">Graded</option>
+                    <option value="raw">Raw / Ungraded</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Price Range</label>
+                <div class="price-range">
+                    <input type="number" id="minPrice" placeholder="Min">
+                    <span>-</span>
+                    <input type="number" id="maxPrice" placeholder="Max">
+                </div>
+            </div>
+            <button class="btn btn-primary btn-full" id="applyFilters">Apply Filters</button>
+            <button class="btn btn-secondary btn-full" id="resetFilters">Reset</button>
+        </div>
+    </div>
+
+    <!-- Scanner Modal -->
+    <div class="modal" id="scannerModal">
+        <div class="modal-content scanner-modal">
+            <div class="modal-header">
+                <h3>Scan Trading Card</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="scanner-container">
+                    <video id="scannerVideo" autoplay playsinline></video>
+                    <canvas id="scannerCanvas" style="display: none;"></canvas>
+                </div>
+                <p class="scanner-hint">Position the card within the frame to scan</p>
+                <div id="scanResult" class="scan-result"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="marketplace-main">
+        <div class="container">
+            <div class="marketplace-header-info">
+                <h1>Live Auctions</h1>
+                <span id="auctionCount" class="auction-count">0 auctions</span>
+            </div>
+            
+            <div class="auctions-grid" id="auctionsGrid">
+                <div class="loading-skeleton">
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                </div>
+            </div>
+            
+            <div class="pagination" id="pagination">
+                <!-- Pagination will be loaded here -->
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/firebase-config.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/utils.js"></script>
+    <script>
+        // Marketplace JavaScript with Firebase Integration
+        let allAuctions = [];
+        let filteredAuctions = [];
+        let currentUser = null;
+        let auctionsUnsubscribe = null;
+        
+        let filters = {
+            category: '',
+            sortBy: 'ending_soon',
+            condition: '',
+            graded: '',
+            minPrice: '',
+            maxPrice: '',
+            search: ''
+        };
+        
+        // Initialize marketplace
+        document.addEventListener('DOMContentLoaded', async () => {
+            console.log('Marketplace initializing...');
+            
+            // Wait for auth
+            await waitForAuth();
+            currentUser = auth.currentUser;
+            
+            // Load auctions from Firebase
+            await loadAuctionsFromFirebase();
+            
+            // Set up real-time listener for auctions
+            setupRealtimeAuctionsListener();
+            
+            initMarketplaceEvents();
+        });
+        
+        function waitForAuth() {
+            return new Promise((resolve) => {
+                const unsubscribe = auth.onAuthStateChanged((user) => {
+                    unsubscribe();
+                    resolve();
+                });
+            });
+        }
+        
+        // Set up real-time listener for all active auctions
+        function setupRealtimeAuctionsListener() {
+            if (!db) {
+                console.error('Firestore not available');
+                return;
+            }
+            
+            if (auctionsUnsubscribe) {
+                auctionsUnsubscribe();
+            }
+            
+            console.log('Setting up real-time listener for all active auctions');
+            
+            // Get all active auctions from all sellers
+            const auctionsQuery = db.collection('auctions')
+                .where('status', '==', 'active');
+            
+            auctionsUnsubscribe = auctionsQuery.onSnapshot((snapshot) => {
+                console.log('Real-time update received. Document count:', snapshot.size);
+                
+                allAuctions = [];
+                snapshot.forEach(doc => {
+                    const auctionData = { id: doc.id, ...doc.data() };
+                    allAuctions.push(auctionData);
+                    console.log('Loaded auction:', auctionData.name, 'by:', auctionData.sellerName);
+                });
+                
+                console.log(`Total active auctions: ${allAuctions.length}`);
+                
+                // Apply filters and render
+                applyFiltersAndRender();
+                
+            }, (error) => {
+                console.error('Error in auctions listener:', error);
+                showNotification('Error loading auctions: ' + error.message, 'error');
+            });
+        }
+        // Add this near the top of your marketplace script
+async function checkAuthAndLoad() {
+    await new Promise((resolve) => {
+        const unsubscribe = auth.onAuthStateChanged((user) => {
+            currentUser = user;
+            unsubscribe();
+            resolve();
+        });
+    });
+    
+    if (!currentUser) {
+        console.log('User not logged in');
+        // Show a message but don't redirect - user can still view auctions
+    } else {
+        console.log('User logged in:', currentUser.email);
+    }
+}
+        // Load auctions from Firebase
+        async function loadAuctionsFromFirebase() {
+            try {
+                if (!db) {
+                    console.error('Firestore not available');
+                    return;
+                }
+                
+                console.log('Loading active auctions from Firebase...');
+                
+                const auctionsSnapshot = await db.collection('auctions')
+                    .where('status', '==', 'active')
+                    .get();
+                
+                allAuctions = [];
+                auctionsSnapshot.forEach(doc => {
+                    allAuctions.push({ id: doc.id, ...doc.data() });
+                });
+                
+                console.log(`Loaded ${allAuctions.length} active auctions`);
+                applyFiltersAndRender();
+                
+            } catch (error) {
+                console.error('Error loading auctions:', error);
+                showNotification('Failed to load auctions: ' + error.message, 'error');
+            }
+        }
+        
+        // Apply filters and render auctions
+        function applyFiltersAndRender() {
+            let filtered = [...allAuctions];
+            
+            // Search filter
+            if (filters.search) {
+                const searchLower = filters.search.toLowerCase();
+                filtered = filtered.filter(auction => 
+                    auction.name.toLowerCase().includes(searchLower) ||
+                    (auction.category && auction.category.toLowerCase().includes(searchLower)) ||
+                    (auction.set && auction.set.toLowerCase().includes(searchLower)) ||
+                    (auction.cardNumber && auction.cardNumber.toLowerCase().includes(searchLower))
+                );
+            }
+            
+            // Category filter
+            if (filters.category) {
+                filtered = filtered.filter(auction => 
+                    auction.category && auction.category.toLowerCase() === filters.category.toLowerCase()
+                );
+            }
+            
+            // Condition filter
+            if (filters.condition) {
+                filtered = filtered.filter(auction => 
+                    auction.condition && auction.condition === filters.condition
+                );
+            }
+            
+            // Graded filter
+            if (filters.graded === 'graded') {
+                filtered = filtered.filter(auction => auction.gradedBy && auction.gradedBy !== '');
+            } else if (filters.graded === 'raw') {
+                filtered = filtered.filter(auction => !auction.gradedBy || auction.gradedBy === '');
+            }
+            
+            // Price range filter
+            if (filters.minPrice) {
+                filtered = filtered.filter(auction => auction.currentBid >= parseFloat(filters.minPrice));
+            }
+            if (filters.maxPrice) {
+                filtered = filtered.filter(auction => auction.currentBid <= parseFloat(filters.maxPrice));
+            }
+            
+            // Sort auctions
+            switch(filters.sortBy) {
+                case 'ending_soon':
+                    filtered.sort((a, b) => new Date(a.endTime) - new Date(b.endTime));
+                    break;
+                case 'newest':
+                    filtered.sort((a, b) => {
+                        const dateA = a.createdAt?.toDate ? a.createdAt.toDate() : new Date(a.createdAt || 0);
+                        const dateB = b.createdAt?.toDate ? b.createdAt.toDate() : new Date(b.createdAt || 0);
+                        return dateB - dateA;
+                    });
+                    break;
+                case 'highest_bid':
+                    filtered.sort((a, b) => b.currentBid - a.currentBid);
+                    break;
+                case 'lowest_bid':
+                    filtered.sort((a, b) => a.currentBid - b.currentBid);
+                    break;
+            }
+            
+            filteredAuctions = filtered;
+            updateAuctionCount();
+            renderAuctions();
+        }
+        
+        function updateAuctionCount() {
+            const countElem = document.getElementById('auctionCount');
+            if (countElem) {
+                countElem.textContent = `${filteredAuctions.length} auctions`;
+            }
+        }
+        
+        function formatTimeRemaining(endTime) {
+            const now = new Date();
+            const end = new Date(endTime);
+            const diff = end - now;
+            
+            if (diff <= 0) return 'Ended';
+            
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (86400000)) / 3600000);
+            const minutes = Math.floor((diff % 3600000) / 60000);
+            
+            if (days > 0) return `${days}d ${hours}h`;
+            if (hours > 0) return `${hours}h ${minutes}m`;
+            return `${minutes}m`;
+        }
+        
+        function renderAuctions() {
+            const grid = document.getElementById('auctionsGrid');
+            if (!grid) return;
+            
+            if (filteredAuctions.length === 0) {
+                grid.innerHTML = `
+                    <div class="no-results" style="grid-column: 1 / -1; text-align: center; padding: 60px 20px;">
+                        <i class="fas fa-search" style="font-size: 48px; color: #CBD5E1; margin-bottom: 16px;"></i>
+                        <h3>No auctions found</h3>
+                        <p style="color: #64748B;">Try adjusting your filters or check back later for new listings.</p>
+                        <button class="btn btn-primary" onclick="resetAllFilters()">Reset Filters</button>
+                    </div>
+                `;
+                return;
+            }
+            
+            grid.innerHTML = filteredAuctions.map(auction => `
+                <div class="auction-card" onclick="window.location.href='auction-detail.html?id=${auction.id}'">
+                    <div class="auction-image">
+                        <img src="${auction.imageUrl}" alt="${auction.name}" loading="lazy" onerror="this.src='https://placehold.co/300x300?text=Card+Image'">
+                        <span class="auction-category">${auction.category || 'Trading Card'}</span>
+                        ${auction.gradedBy ? `<span class="graded-badge">${auction.gradedBy}</span>` : ''}
+                        <button class="watchlist-btn" onclick="toggleWatchlist('${auction.id}', event)" data-id="${auction.id}">
+    <i class="far fa-heart"></i>
+</button>
+                    </div>
+                    <div class="auction-details">
+                        <h3>${auction.name}</h3>
+                        <div class="auction-meta">
+                            <span class="card-number">#${auction.cardNumber || 'N/A'}</span>
+                            <span class="seller-name">
+                                <i class="fas fa-store"></i> ${auction.sellerName || 'Seller'}
+                            </span>
+                        </div>
+                        <div class="auction-price">
+                            <span class="price-label">Current Bid</span>
+                            <span class="price-value">${formatPrice(auction.currentBid)}</span>
+                        </div>
+                        <div class="auction-stats">
+                            <span><i class="fas fa-gavel"></i> ${auction.bidCount || 0} bids</span>
+                            <span class="auction-time">
+                                <i class="far fa-clock"></i>
+                                <span data-endtime="${auction.endTime}">${formatTimeRemaining(auction.endTime)}</span>
+                            </span>
+                        </div>
+                        ${auction.condition ? `
+                            <div class="auction-condition">
+                                <i class="fas fa-clipboard-list"></i> ${auction.condition}
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `).join('');
+            
+            // Start countdown timers
+            startCountdownTimers();
+        }
+        
+        function formatPrice(price) {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: 2
+            }).format(price);
+        }
+        
+        function startCountdownTimers() {
+            const timeElements = document.querySelectorAll('.auction-time span[data-endtime]');
+            
+            const updateTimers = () => {
+                timeElements.forEach(el => {
+                    const endTime = el.dataset.endtime;
+                    el.textContent = formatTimeRemaining(endTime);
+                    
+                    // Add warning color for auctions ending soon (less than 1 hour)
+                    const timeLeft = new Date(endTime) - new Date();
+                    if (timeLeft < 3600000 && timeLeft > 0) {
+                        el.style.color = '#EF4444';
+                        el.style.fontWeight = 'bold';
+                    }
+                });
+            };
+            
+            updateTimers();
+            setInterval(updateTimers, 1000);
+        }
+        
+        function resetAllFilters() {
+            document.getElementById('categoryFilter').value = '';
+            document.getElementById('sortFilter').value = 'ending_soon';
+            document.getElementById('conditionFilter').value = '';
+            document.getElementById('gradedFilter').value = '';
+            document.getElementById('minPrice').value = '';
+            document.getElementById('maxPrice').value = '';
+            document.getElementById('searchInput').value = '';
+            
+            filters = {
+                category: '',
+                sortBy: 'ending_soon',
+                condition: '',
+                graded: '',
+                minPrice: '',
+                maxPrice: '',
+                search: ''
+            };
+            
+            applyFiltersAndRender();
+            
+            const filterSidebar = document.getElementById('filterSidebar');
+            if (filterSidebar) filterSidebar.classList.remove('active');
+        }
+        
+        function initMarketplaceEvents() {
+            // Search input
+            const searchInput = document.getElementById('searchInput');
+            let searchTimeout;
+            searchInput.addEventListener('input', (e) => {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => {
+                    filters.search = e.target.value;
+                    applyFiltersAndRender();
+                }, 500);
+            });
+            
+            // Filter sidebar
+            const filterBtn = document.getElementById('filterBtn');
+            const filterSidebar = document.getElementById('filterSidebar');
+            const closeFilter = document.getElementById('closeFilter');
+            
+            if (filterBtn) {
+                filterBtn.addEventListener('click', () => {
+                    filterSidebar.classList.add('active');
+                });
+            }
+            
+            if (closeFilter) {
+                closeFilter.addEventListener('click', () => {
+                    filterSidebar.classList.remove('active');
+                });
+            }
+            
+            // Apply filters
+            const applyFiltersBtn = document.getElementById('applyFilters');
+            if (applyFiltersBtn) {
+                applyFiltersBtn.addEventListener('click', () => {
+                    filters.category = document.getElementById('categoryFilter').value;
+                    filters.sortBy = document.getElementById('sortFilter').value;
+                    filters.condition = document.getElementById('conditionFilter').value;
+                    filters.graded = document.getElementById('gradedFilter').value;
+                    filters.minPrice = document.getElementById('minPrice').value;
+                    filters.maxPrice = document.getElementById('maxPrice').value;
+                    filterSidebar.classList.remove('active');
+                    applyFiltersAndRender();
+                });
+            }
+            
+            // Reset filters
+            const resetFiltersBtn = document.getElementById('resetFilters');
+            if (resetFiltersBtn) {
+                resetFiltersBtn.addEventListener('click', () => {
+                    resetAllFilters();
+                });
+            }
+            
+            // Scanner
+            const scanBtn = document.getElementById('scanBtn');
+            const scannerModal = document.getElementById('scannerModal');
+            
+            if (scanBtn) {
+                scanBtn.addEventListener('click', () => {
+                    scannerModal.style.display = 'flex';
+                    initScanner();
+                });
+            }
+            
+            // User menu
+            const userMenuBtn = document.getElementById('userMenuBtn');
+            const userDropdown = document.getElementById('userDropdown');
+            
+            if (userMenuBtn) {
+                userMenuBtn.addEventListener('click', () => {
+                    userDropdown.classList.toggle('show');
+                });
+            }
+            
+            // Close dropdown when clicking outside
+            document.addEventListener('click', (e) => {
+                if (userMenuBtn && !userMenuBtn.contains(e.target) && userDropdown) {
+                    userDropdown.classList.remove('show');
+                }
+            });
+            
+            // Logout
+            const logoutBtn = document.getElementById('logoutBtn');
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', async (e) => {
+                    e.preventDefault();
+                    if (auctionsUnsubscribe) {
+                        auctionsUnsubscribe();
+                    }
+                    await auth.signOut();
+                    window.location.href = '/index.html';
+                });
+            }
+            
+            // Watchlist button
+            const watchlistBtn = document.getElementById('watchlistBtn');
+            if (watchlistBtn) {
+                watchlistBtn.addEventListener('click', () => {
+                    if (!currentUser) {
+                        Utils.showToast('Please login to view your watchlist', 'error');
+                        window.location.href = 'buyer-login.html';
+                        return;
+                    }
+                    window.location.href = 'watchlist.html';
+                });
+            }
+        }
+        
+        async function toggleWatchlist(auctionId, event) {
+    if (event) event.stopPropagation();
+    
+    if (!currentUser) {
+        Utils.showToast('Please login to add to watchlist', 'error');
+        window.location.href = 'buyer-login.html';
+        return;
+    }
+    
+    const button = event ? event.currentTarget : null;
+    const heartIcon = button ? button.querySelector('i') : null;
+    
+    try {
+        // Check if already in watchlist by querying
+        const existingQuery = await db.collection('watchlists')
+            .where('userId', '==', currentUser.uid)
+            .where('auctionId', '==', auctionId)
+            .get();
+        
+        if (!existingQuery.empty) {
+            // Remove from watchlist
+            await existingQuery.docs[0].ref.delete();
+            console.log('Removed from watchlist:', auctionId);
+            if (heartIcon) heartIcon.className = 'far fa-heart';
+            if (button) button.classList.remove('active');
+            Utils.showToast('Removed from watchlist', 'success');
+        } else {
+            // Get auction details
+            const auctionDoc = await db.collection('auctions').doc(auctionId).get();
+            
+            if (!auctionDoc.exists) {
+                Utils.showToast('Auction not found', 'error');
+                return;
+            }
+            
+            const auctionData = auctionDoc.data();
+            
+            // Add to watchlist with auto-generated ID
+            await db.collection('watchlists').add({
+                userId: currentUser.uid,
+                auctionId: auctionId,
+                auctionName: auctionData.name || 'Unknown Card',
+                auctionImage: auctionData.imageUrl || '',
+                currentBid: auctionData.currentBid || 0,
+                bidCount: auctionData.bidCount || 0,
+                endTime: auctionData.endTime || new Date().toISOString(),
+                sellerName: auctionData.sellerName || 'Seller',
+                category: auctionData.category || '',
+                cardNumber: auctionData.cardNumber || '',
+                condition: auctionData.condition || '',
+                gradedBy: auctionData.gradedBy || '',
+                addedAt: new Date().toISOString()
+            });
+            
+            console.log('Added to watchlist:', auctionId);
+            if (heartIcon) heartIcon.className = 'fas fa-heart';
+            if (button) button.classList.add('active');
+            Utils.showToast('Added to watchlist!', 'success');
+        }
+    } catch (error) {
+        console.error('Watchlist error:', error);
+        Utils.showToast('Error: ' + error.message, 'error');
+    }
+}
+
+async function initScanner() {
+            const video = document.getElementById('scannerVideo');
+            const scanResult = document.getElementById('scanResult');
+            
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                    video.srcObject = stream;
+                    
+                    // Simulate scan after 3 seconds (you can integrate CardSight API here)
+                    setTimeout(() => {
+                        scanResult.innerHTML = `
+                            <div class="scan-success">
+                                <i class="fas fa-check-circle"></i>
+                                <p>Card detected!</p>
+                                <button class="btn btn-primary" onclick="searchScannedCard()">View Matching Auctions</button>
+                            </div>
+                        `;
+                    }, 3000);
+                } catch (error) {
+                    console.error('Error accessing camera:', error);
+                    scanResult.innerHTML = '<p class="error">Unable to access camera. Please check permissions.</p>';
+                }
+            }
+        }
+        
+        window.searchScannedCard = () => {
+            document.getElementById('scannerModal').style.display = 'none';
+            // Stop video stream
+            const video = document.getElementById('scannerVideo');
+            if (video && video.srcObject) {
+                video.srcObject.getTracks().forEach(track => track.stop());
+            }
+        };
+        
+        window.resetAllFilters = resetAllFilters;
+        
+        // Close modal when clicking outside
+        window.addEventListener('click', (e) => {
+            const modal = document.getElementById('scannerModal');
+            if (e.target === modal) {
+                modal.style.display = 'none';
+                const video = document.getElementById('scannerVideo');
+                if (video && video.srcObject) {
+                    video.srcObject.getTracks().forEach(track => track.stop());
+                }
+            }
+        });
+        
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = `notification notification-${type}`;
+            notification.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i> ${message}`;
+            document.body.appendChild(notification);
+            setTimeout(() => notification.classList.add('show'), 10);
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+    </script>
+    <!-- Translation System -->
+<script src="/js/translations.js"></script>
+</body>
+</html>

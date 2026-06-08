@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Register as Seller - CardArena</title>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+    
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="seller-styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="auth-page">
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <a href="/" class="auth-logo">🎴 CardArena</a>
+                <h2>Become a Seller</h2>
+                <p>Start selling your trading cards to collectors worldwide</p>
+            </div>
+            
+            <div class="seller-benefits">
+                <div class="benefit-item">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Reach thousands of collectors</span>
+                </div>
+                <div class="benefit-item">
+                    <i class="fas fa-percent"></i>
+                    <span>Competitive commission rates</span>
+                </div>
+                <div class="benefit-item">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>Seller protection program</span>
+                </div>
+            </div>
+            
+            <form id="registerForm" class="auth-form">
+                <div class="form-group">
+                    <label for="businessName">
+                        <i class="fas fa-building"></i>
+                        Business Name
+                    </label>
+                    <input type="text" id="businessName" name="businessName" required placeholder="Your store/business name">
+                </div>
+                
+                <div class="form-group">
+                    <label for="fullName">
+                        <i class="fas fa-user"></i>
+                        Full Name (Contact Person)
+                    </label>
+                    <input type="text" id="fullName" name="fullName" required placeholder="John Doe">
+                </div>
+                
+                <div class="form-group">
+                    <label for="email">
+                        <i class="fas fa-envelope"></i>
+                        Email Address
+                    </label>
+                    <input type="email" id="email" name="email" required placeholder="business@example.com">
+                    <small class="form-hint">We'll send verification and notifications to this email</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="phone">
+                        <i class="fas fa-phone"></i>
+                        Phone Number
+                    </label>
+                    <input type="tel" id="phone" name="phone" required placeholder="+1 234 567 8900">
+                </div>
+                
+                <div class="form-group">
+                    <label for="taxId">
+                        <i class="fas fa-id-card"></i>
+                        Tax ID / Business Registration (Optional)
+                    </label>
+                    <input type="text" id="taxId" name="taxId" placeholder="For verification purposes">
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">
+                        <i class="fas fa-lock"></i>
+                        Password
+                    </label>
+                    <div class="password-wrapper">
+                        <input type="password" id="password" name="password" required placeholder="Create a password">
+                        <button type="button" class="toggle-password" data-target="password">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    <small class="form-hint">Minimum 6 characters</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="confirmPassword">
+                        <i class="fas fa-lock"></i>
+                        Confirm Password
+                    </label>
+                    <div class="password-wrapper">
+                        <input type="password" id="confirmPassword" name="confirmPassword" required placeholder="Confirm your password">
+                        <button type="button" class="toggle-password" data-target="confirmPassword">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="termsCheckbox" required>
+                        <span>I agree to the <a href="/terms.html" target="_blank">Terms & Conditions</a> and <a href="/privacy.html" target="_blank">Privacy Policy</a></span>
+                    </label>
+                </div>
+                
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="sellerTermsCheckbox" required>
+                        <span>I understand that my account requires <strong>admin approval</strong> before I can start selling</span>
+                    </label>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-full">
+                    <i class="fas fa-store"></i> Register as Seller
+                </button>
+            </form>
+            
+            <div class="auth-footer">
+                <p>Already a seller? <a href="seller-login.html">Sign In</a></p>
+                <p class="buyer-link">Want to buy cards? <a href="/buyer/buyer-register.html">Register as Buyer</a></p>
+            </div>
+        </div>
+    </div>
+    
+    <script src="/js/firebase-config.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/utils.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initialize password toggle
+            document.querySelectorAll('.toggle-password').forEach(button => {
+                button.addEventListener('click', () => {
+                    const targetId = button.dataset.target;
+                    const input = document.getElementById(targetId);
+                    const icon = button.querySelector('i');
+                    
+                    if (input.type === 'password') {
+                        input.type = 'text';
+                        icon.classList.remove('fa-eye');
+                        icon.classList.add('fa-eye-slash');
+                    } else {
+                        input.type = 'password';
+                        icon.classList.remove('fa-eye-slash');
+                        icon.classList.add('fa-eye');
+                    }
+                });
+            });
+            
+            // Registration form handler
+            document.getElementById('registerForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                
+                const businessName = document.getElementById('businessName').value;
+                const fullName = document.getElementById('fullName').value;
+                const email = document.getElementById('email').value;
+                const phone = document.getElementById('phone').value;
+                const taxId = document.getElementById('taxId').value;
+                const password = document.getElementById('password').value;
+                const confirmPassword = document.getElementById('confirmPassword').value;
+                const termsCheckbox = document.getElementById('termsCheckbox').checked;
+                const sellerTermsCheckbox = document.getElementById('sellerTermsCheckbox').checked;
+                
+                if (!businessName || !fullName || !email || !phone || !password || !confirmPassword) {
+                    Utils.showToast('Please fill in all required fields', 'error');
+                    return;
+                }
+                
+                if (!termsCheckbox || !sellerTermsCheckbox) {
+                    Utils.showToast('Please accept all terms and conditions', 'error');
+                    return;
+                }
+                
+                if (password !== confirmPassword) {
+                    Utils.showToast('Passwords do not match', 'error');
+                    return;
+                }
+                
+                if (password.length < 6) {
+                    Utils.showToast('Password must be at least 6 characters', 'error');
+                    return;
+                }
+                
+                const submitBtn = e.target.querySelector('button[type="submit"]');
+                Utils.showLoading(submitBtn);
+                
+                const result = await authManager.registerSeller(email, password, { businessName, fullName, phone, taxId });
+                
+                if (result.success) {
+                    Utils.showToast(result.message);
+                    e.target.reset();
+                    setTimeout(() => {
+                        window.location.href = 'seller-login.html';
+                    }, 4000);
+                } else {
+                    Utils.showToast(result.error, 'error');
+                }
+                
+                Utils.hideLoading(submitBtn);
+            });
+        });
+    </script>
+    <!-- Translation System -->
+<script src="/js/translations.js"></script>
+</body>
+</html>

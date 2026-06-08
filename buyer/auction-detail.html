@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Auction Details - CardArena</title>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    
+    <link rel="stylesheet" href="/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: #F8FAFC; color: #0F172A; }
+        .container { max-width: 1440px; margin: 0 auto; padding: 0 24px; }
+        .header { background: white; border-bottom: 1px solid #E2E8F0; position: sticky; top: 0; z-index: 100; backdrop-filter: blur(10px); background: rgba(255,255,255,0.98); }
+        .header-content { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+        .logo { display: flex; align-items: center; gap: 8px; font-size: 24px; font-weight: 700; text-decoration: none; color: #0F172A; }
+        .logo-icon { font-size: 28px; }
+        .header-actions { display: flex; gap: 16px; align-items: center; }
+        .icon-btn { background: none; border: none; font-size: 20px; cursor: pointer; padding: 8px; border-radius: 10px; transition: all 0.2s; color: #475569; }
+        .icon-btn:hover { background: #F1F5F9; }
+        .user-menu { position: relative; }
+        .user-dropdown { position: absolute; top: 100%; right: 0; background: white; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); min-width: 220px; display: none; z-index: 1000; margin-top: 8px; border: 1px solid #E2E8F0; }
+        .user-dropdown.show { display: block; animation: slideDown 0.2s ease; }
+        .user-dropdown a { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: #334155; text-decoration: none; transition: background 0.2s; font-size: 14px; }
+        .user-dropdown a:hover { background: #F8FAFC; }
+        .user-dropdown hr { margin: 8px 0; border: none; border-top: 1px solid #E2E8F0; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .auction-detail { padding: 40px 0 60px; }
+        .detail-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 32px; }
+        .gallery-column { grid-column: span 7; }
+        .main-image-container { background: white; border-radius: 20px; overflow: hidden; box-shadow: 0 20px 40px -12px rgba(0,0,0,0.15); }
+        .main-image { width: 100%; height: auto; min-height: 400px; max-height: 500px; object-fit: contain; background: linear-gradient(135deg, #F1F5F9 0%, #F8FAFC 100%); display: block; }
+        .info-column { grid-column: span 5; }
+        .top-actions { display: flex; justify-content: flex-end; gap: 12px; margin-bottom: 24px; }
+        .action-btn { background: white; border: 1px solid #E2E8F0; padding: 10px 16px; border-radius: 40px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.2s; display: flex; align-items: center; gap: 8px; color: #475569; }
+        .action-btn:hover { background: #F8FAFC; border-color: #CBD5E1; }
+        .meta-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+        .tag { padding: 6px 14px; border-radius: 30px; font-size: 13px; font-weight: 500; background: #F1F5F9; color: #475569; }
+        .tag-pokemon { background: #EFF6FF; color: #2563EB; }
+        .tag-graded { background: #F0FDF4; color: #10B981; }
+        .card-title { font-size: 36px; font-weight: 700; color: #0F172A; line-height: 1.2; margin-bottom: 24px; }
+        .seller-card { background: #F8FAFC; border-radius: 16px; padding: 20px; display: flex; align-items: center; gap: 16px; margin-bottom: 32px; border: 1px solid #E2E8F0; }
+        .seller-avatar { width: 56px; height: 56px; background: linear-gradient(135deg, #2563EB, #1E40AF); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 24px; }
+        .seller-info { flex: 1; }
+        .seller-name { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; color: #0F172A; margin-bottom: 4px; }
+        .verified-badge { color: #2563EB; font-size: 14px; }
+        .seller-rating { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #64748B; }
+        .seller-rating i { color: #FBBF24; }
+        .view-seller-btn { background: white; border: 1px solid #CBD5E1; padding: 8px 16px; border-radius: 40px; font-size: 13px; font-weight: 500; cursor: pointer; }
+        .view-seller-btn:hover { background: #F1F5F9; }
+        .auction-panel { background: white; border: 1px solid #E2E8F0; border-radius: 20px; padding: 28px; margin-bottom: 32px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .current-bid-section { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid #E2E8F0; }
+        .current-bid-label { font-size: 14px; font-weight: 500; color: #64748B; text-transform: uppercase; letter-spacing: 0.5px; }
+        .current-bid-amount { font-size: 42px; font-weight: 800; color: #2563EB; line-height: 1; }
+        .bid-count { text-align: right; font-size: 14px; font-weight: 600; color: #0F172A; }
+        .bid-count-small { font-size: 12px; font-weight: normal; color: #64748B; }
+        .next-bid { display: flex; justify-content: space-between; margin-bottom: 20px; padding: 12px 0; border-bottom: 1px solid #E2E8F0; }
+        .next-bid-label { font-size: 14px; color: #64748B; }
+        .next-bid-amount { font-size: 18px; font-weight: 700; color: #0F172A; }
+        .timer-section { background: #FEF2F2; border-radius: 16px; padding: 16px; margin-bottom: 24px; text-align: center; }
+        .timer-label { font-size: 12px; color: #EF4444; text-transform: uppercase; font-weight: 600; margin-bottom: 8px; }
+        .timer-value { font-size: 32px; font-weight: 800; color: #EF4444; font-family: monospace; }
+        .bidders-link { text-align: center; margin-bottom: 24px; }
+        .bidders-link a { color: #2563EB; text-decoration: none; font-size: 14px; font-weight: 500; }
+        .bid-actions { margin-top: 24px; }
+        .place-bid-btn { width: 100%; background: linear-gradient(135deg, #2563EB, #1D4ED8); color: white; border: none; padding: 18px 24px; border-radius: 56px; font-size: 16px; font-weight: 700; cursor: pointer; transition: all 0.2s; margin-bottom: 16px; display: flex; align-items: center; justify-content: center; gap: 12px; }
+        .place-bid-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(37,99,235,0.3); }
+        .quick-bids { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+        .quick-bid-btn { background: #F8FAFC; border: 1px solid #E2E8F0; padding: 12px; border-radius: 40px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; color: #2563EB; }
+        .quick-bid-btn:hover { background: #EFF6FF; border-color: #2563EB; }
+        .lower-content { margin-top: 48px; }
+        .lower-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-bottom: 32px; }
+        .bid-history-card { background: white; border: 1px solid #E2E8F0; border-radius: 20px; padding: 24px; }
+        .section-title { font-size: 20px; font-weight: 700; margin-bottom: 20px; color: #0F172A; }
+        .bid-history-table { width: 100%; border-collapse: collapse; }
+        .bid-history-table th { text-align: left; padding: 12px 8px; font-size: 13px; font-weight: 600; color: #64748B; border-bottom: 1px solid #E2E8F0; }
+        .bid-history-table td { padding: 12px 8px; font-size: 14px; border-bottom: 1px solid #F1F5F9; }
+        .bidder-highlight { font-weight: 600; color: #2563EB; }
+        .card-details-card { background: white; border: 1px solid #E2E8F0; border-radius: 20px; padding: 24px; }
+        .details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .detail-item { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #F1F5F9; }
+        .detail-label { font-size: 13px; font-weight: 500; color: #64748B; }
+        .detail-value { font-size: 14px; font-weight: 600; color: #0F172A; }
+        .description-card { background: white; border: 1px solid #E2E8F0; border-radius: 20px; padding: 28px; margin-bottom: 32px; }
+        .description-text { color: #334155; line-height: 1.6; margin-top: 16px; }
+        .shipping-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; }
+        .shipping-icon-card { text-align: center; padding: 20px; background: white; border: 1px solid #E2E8F0; border-radius: 16px; }
+        .shipping-icon-card i { font-size: 28px; color: #2563EB; margin-bottom: 12px; }
+        .shipping-icon-card .label { font-size: 12px; color: #64748B; margin-bottom: 4px; }
+        .shipping-icon-card .value { font-size: 14px; font-weight: 600; color: #0F172A; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 2000; }
+        .modal-content { background: white; border-radius: 24px; max-width: 500px; width: 90%; animation: slideIn 0.3s ease; }
+        @keyframes slideIn { from { transform: translateY(-50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 20px 24px; border-bottom: 1px solid #E2E8F0; }
+        .modal-body { padding: 24px; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 12px; padding: 20px 24px; border-top: 1px solid #E2E8F0; }
+        .btn-primary { background: #2563EB; color: white; border: none; padding: 12px 24px; border-radius: 40px; font-weight: 600; cursor: pointer; }
+        .btn-secondary { background: #F1F5F9; color: #475569; border: none; padding: 12px 24px; border-radius: 40px; font-weight: 600; cursor: pointer; }
+        .loading-state { text-align: center; padding: 60px; }
+        .spinner { width: 48px; height: 48px; border: 4px solid #E2E8F0; border-top-color: #2563EB; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 16px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .notification { position: fixed; bottom: 20px; right: 20px; background: white; padding: 12px 20px; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); display: flex; align-items: center; gap: 10px; transform: translateX(400px); transition: transform 0.3s ease; z-index: 10000; }
+        .notification.show { transform: translateX(0); }
+        .notification-success { border-left: 4px solid #10B981; }
+        .notification-success i { color: #10B981; }
+        .notification-error { border-left: 4px solid #EF4444; }
+        .notification-error i { color: #EF4444; }
+        .notification-warning { border-left: 4px solid #F59E0B; }
+        .notification-warning i { color: #F59E0B; }
+        
+        /* Floating Chat Button */
+        .floating-chat-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #2563EB, #1E40AF);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(37,99,235,0.3);
+            transition: all 0.3s ease;
+            z-index: 1000;
+            border: none;
+            color: white;
+        }
+        
+        .floating-chat-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(37,99,235,0.4);
+        }
+        
+        .floating-chat-btn i {
+            font-size: 24px;
+        }
+        
+        /* Chat Window */
+        .chat-window {
+            position: fixed;
+            bottom: 100px;
+            right: 30px;
+            width: 350px;
+            height: 500px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            display: none;
+            flex-direction: column;
+            z-index: 1001;
+            overflow: hidden;
+            animation: slideUp 0.3s ease;
+        }
+        
+        .chat-window.open {
+            display: flex;
+        }
+        
+        @keyframes slideUp {
+            from {
+                transform: translateY(100px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        .chat-window-header {
+            background: linear-gradient(135deg, #2563EB, #1E40AF);
+            color: white;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .chat-window-header h4 {
+            font-size: 16px;
+            margin: 0;
+        }
+        
+        .chat-close-btn {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 18px;
+        }
+        
+        .chat-messages-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            background: #F8FAFC;
+        }
+        
+        .chat-message {
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chat-message.buyer {
+            align-items: flex-end;
+        }
+        
+        .chat-message.seller {
+            align-items: flex-start;
+        }
+        
+        .message-bubble {
+            max-width: 80%;
+            padding: 10px 14px;
+            border-radius: 16px;
+            font-size: 13px;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+        
+        .chat-message.buyer .message-bubble {
+            background: #2563EB;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+        
+        .chat-message.seller .message-bubble {
+            background: white;
+            color: #0F172A;
+            border: 1px solid #E2E8F0;
+            border-bottom-left-radius: 4px;
+        }
+        
+        .message-time {
+            font-size: 10px;
+            color: #64748B;
+            margin-top: 4px;
+            margin-left: 8px;
+            margin-right: 8px;
+        }
+        
+        .chat-input-area {
+            padding: 12px;
+            background: white;
+            border-top: 1px solid #E2E8F0;
+            display: flex;
+            gap: 8px;
+        }
+        
+        .chat-input-area textarea {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #E2E8F0;
+            border-radius: 20px;
+            font-size: 13px;
+            font-family: inherit;
+            resize: none;
+            max-height: 80px;
+        }
+        
+        .chat-input-area textarea:focus {
+            outline: none;
+            border-color: #2563EB;
+        }
+        
+        .chat-send-btn {
+            background: #2563EB;
+            color: white;
+            border: none;
+            padding: 0 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .chat-send-btn:hover {
+            background: #1D4ED8;
+        }
+        
+        .chat-empty {
+            text-align: center;
+            padding: 40px;
+            color: #64748B;
+        }
+        
+        @media (max-width: 768px) {
+            .chat-window {
+                width: 100%;
+                height: 100%;
+                bottom: 0;
+                right: 0;
+                border-radius: 0;
+            }
+            
+            .floating-chat-btn {
+                bottom: 20px;
+                right: 20px;
+            }
+        }
+        
+        .winner-info { background: #D1FAE5; border-radius: 16px; padding: 16px; margin-top: 16px; text-align: center; border: 1px solid #10B981; }
+        .winner-info i { font-size: 32px; color: #10B981; margin-bottom: 8px; }
+        .loser-info { background: #FEF2F2; border-radius: 16px; padding: 16px; margin-top: 16px; text-align: center; border: 1px solid #EF4444; }
+        .loser-info i { font-size: 32px; color: #EF4444; margin-bottom: 8px; }
+        
+        @media (max-width: 1024px) { .gallery-column, .info-column { grid-column: span 12; } .lower-grid { grid-template-columns: 1fr; } .shipping-grid { grid-template-columns: repeat(3, 1fr); } }
+        @media (max-width: 768px) { .container { padding: 0 16px; } .card-title { font-size: 28px; } .current-bid-amount { font-size: 32px; } .quick-bids { grid-template-columns: repeat(2, 1fr); } .shipping-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 480px) { .details-grid { grid-template-columns: 1fr; } .shipping-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <a href="/" class="logo">
+                    <span class="logo-icon">🎴</span>
+                    <span>CardArena</span>
+                </a>
+                <div class="header-actions">
+                    <button class="icon-btn" id="backBtn">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <div class="user-menu">
+                        <button class="icon-btn" id="userMenuBtn">
+                            <i class="fas fa-user-circle"></i>
+                        </button>
+                        <div class="user-dropdown" id="userDropdown">
+                            <a href="my-bids.html"><i class="fas fa-gavel"></i> My Bids</a>
+                            <a href="watchlist.html"><i class="far fa-heart"></i> Watchlist</a>
+                            <a href="collections.html"><i class="fas fa-box"></i> Collections</a>
+                            <a href="wallet.html"><i class="fas fa-wallet"></i> Wallet</a>
+                            <hr>
+                            <a href="#" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="auction-detail">
+        <div class="container">
+            <div id="loadingState" class="loading-state">
+                <div class="spinner"></div>
+                <p>Loading auction details...</p>
+            </div>
+            
+            <div id="auctionContent" style="display: none;">
+                <!-- Same auction content as before -->
+                <div class="detail-grid">
+                    <div class="gallery-column">
+                        <div class="main-image-container">
+                            <img id="mainImage" class="main-image" src="" alt="Card image">
+                        </div>
+                    </div>
+
+                    <div class="info-column">
+                        <div class="top-actions">
+                            <button class="action-btn" id="shareBtn"><i class="fas fa-share-alt"></i> Share</button>
+                            <button class="action-btn" id="watchlistBtn"><i class="far fa-heart"></i> Watchlist</button>
+                        </div>
+
+                        <div class="meta-tags" id="metaTags"></div>
+                        <h1 class="card-title" id="cardTitle">Loading...</h1>
+
+                        <div class="seller-card">
+                            <div class="seller-avatar"><i class="fas fa-store"></i></div>
+                            <div class="seller-info">
+                                <div class="seller-name"><span id="sellerName">Seller Name</span><i class="fas fa-check-circle verified-badge"></i></div>
+                                <div class="seller-rating"><i class="fas fa-star"></i><span id="sellerRating">5.0</span>(<span id="reviewCount">0</span> reviews)</div>
+                            </div>
+                            <button class="view-seller-btn" id="viewSellerBtn">View Store <i class="fas fa-arrow-right"></i></button>
+                        </div>
+
+                        <div class="auction-panel">
+                            <div class="current-bid-section">
+                                <div><div class="current-bid-label">Current Bid</div><div class="current-bid-amount" id="currentBid">$0.00</div></div>
+                                <div class="bid-count"><span id="bidCount">0</span> <span class="bid-count-small">bids</span></div>
+                            </div>
+                            <div class="next-bid"><span class="next-bid-label">Minimum Next Bid</span><span class="next-bid-amount" id="minNextBid">$0.00</span></div>
+                            <div class="timer-section"><div class="timer-label"><i class="fas fa-hourglass-half"></i> Auction Ends In</div><div class="timer-value" id="timer">Loading...</div></div>
+                            <div class="bidders-link"><a href="#" id="viewBiddersLink"><i class="fas fa-users"></i> <span id="bidderCount">0</span> bidders</a></div>
+                            <div class="bid-actions">
+                                <button class="place-bid-btn" id="placeBidBtn"><i class="fas fa-gavel"></i> Place Bid</button>
+                                <div class="quick-bids" id="quickBids"></div>
+                            </div>
+                            <div id="auctionEndedInfo" style="display: none;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lower-content">
+                    <div class="lower-grid">
+                        <div class="bid-history-card">
+                            <h3 class="section-title"><i class="fas fa-history"></i> Bid History</h3>
+                            <div style="max-height: 400px; overflow-y: auto;">
+                                <table class="bid-history-table">
+                                    <thead><tr><th>Bidder</th><th>Amount</th><th>Time</th></tr></thead>
+                                    <tbody id="bidHistoryBody"><tr><td colspan="3" style="text-align: center; padding: 30px;">Loading bids...</td></tr></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="card-details-card">
+                            <h3 class="section-title"><i class="fas fa-info-circle"></i> Card Details</h3>
+                            <div class="details-grid" id="cardDetails"></div>
+                        </div>
+                    </div>
+                    <div class="description-card"><h3 class="section-title"><i class="fas fa-align-left"></i> Description</h3><div class="description-text" id="description"></div></div>
+                    <div class="shipping-grid" id="shippingInfo"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Floating Chat Button -->
+    <button class="floating-chat-btn" id="floatingChatBtn">
+        <i class="fas fa-comments"></i>
+    </button>
+
+    <!-- Chat Window -->
+    <div class="chat-window" id="chatWindow">
+        <div class="chat-window-header">
+            <h4><i class="fas fa-comment"></i> Chat with Seller</h4>
+            <button class="chat-close-btn" id="chatCloseBtn">&times;</button>
+        </div>
+        <div class="chat-messages-area" id="chatMessagesArea">
+            <div class="chat-empty">
+                <i class="fas fa-comments"></i>
+                <p>Loading messages...</p>
+            </div>
+        </div>
+        <div class="chat-input-area">
+            <textarea id="chatMessageInput" placeholder="Type your message..." rows="2" maxlength="500"></textarea>
+            <button class="chat-send-btn" id="chatSendBtn">
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="bidModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>Confirm Your Bid</h3><button class="modal-close">&times;</button></div>
+            <div class="modal-body">
+                <p>You are about to place a bid of:</p>
+                <div style="font-size: 36px; font-weight: 800; color: #2563EB; text-align: center; margin: 20px 0;" id="confirmBidAmount">$0.00</div>
+                <p>Your current wallet balance: <strong id="walletBalance">$0.00</strong></p>
+                <div id="insufficientFundsMsg" style="display: none; background: #FEE2E2; color: #991B1B; padding: 12px; border-radius: 8px; margin-top: 16px;"><i class="fas fa-exclamation-triangle"></i> Insufficient balance! Please deposit funds to continue.</div>
+            </div>
+            <div class="modal-footer"><button class="btn-secondary" id="cancelBid">Cancel</button><button class="btn-primary" id="confirmBidBtn">Confirm Bid</button></div>
+        </div>
+    </div>
+
+    <script src="/js/firebase-config.js"></script>
+    <script src="/js/auth.js"></script>
+    <script>
+        let auctionId = null;
+        let auctionData = null;
+        let currentUser = null;
+        let currentBuyerData = null;
+        let countdownInterval = null;
+        let isInWatchlist = false;
+        let bidsUnsubscribe = null;
+        
+        // Chat variables
+        let chatUnsubscribe = null;
+        let chatRoomId = null;
+        let chatSellerId = null;
+        let chatWindowOpen = false;
+
+        const urlParams = new URLSearchParams(window.location.search);
+        auctionId = urlParams.get('id');
+
+        if (!auctionId) {
+            showNotification('Invalid auction ID', 'error');
+            setTimeout(() => window.location.href = 'marketplace.html', 2000);
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await waitForAuth();
+            currentUser = auth.currentUser;
+            
+            if (currentUser) {
+                await loadBuyerData();
+            }
+            
+            await loadAuctionData();
+            initEventListeners();
+            initChatEvents();
+        });
+        
+        function waitForAuth() {
+            return new Promise((resolve) => {
+                const unsubscribe = auth.onAuthStateChanged((user) => {
+                    unsubscribe();
+                    resolve();
+                });
+            });
+        }
+
+        async function loadBuyerData() {
+            try {
+                const buyerDoc = await db.collection('buyers').doc(currentUser.uid).get();
+                if (buyerDoc.exists) {
+                    currentBuyerData = buyerDoc.data();
+                    document.getElementById('walletBalance').textContent = formatPrice(currentBuyerData.walletBalance || 0);
+                } else {
+                    const newBuyerData = {
+                        uid: currentUser.uid,
+                        email: currentUser.email,
+                        walletBalance: 0,
+                        createdAt: new Date().toISOString()
+                    };
+                    await db.collection('buyers').doc(currentUser.uid).set(newBuyerData);
+                    currentBuyerData = newBuyerData;
+                    document.getElementById('walletBalance').textContent = formatPrice(0);
+                }
+            } catch (error) {
+                console.error('Error loading buyer data:', error);
+            }
+        }
+
+        async function loadAuctionData() {
+            try {
+                const loadingDiv = document.getElementById('loadingState');
+                const contentDiv = document.getElementById('auctionContent');
+                
+                const auctionDoc = await db.collection('auctions').doc(auctionId).get();
+                
+                if (!auctionDoc.exists) {
+                    showNotification('Auction not found', 'error');
+                    setTimeout(() => window.location.href = 'marketplace.html', 2000);
+                    return;
+                }
+                
+                auctionData = { id: auctionDoc.id, ...auctionDoc.data() };
+                console.log('Loaded auction data:', auctionData);
+                
+                // Initialize chat after auction data is loaded
+                if (currentUser && auctionData.sellerId && currentUser.uid !== auctionData.sellerId) {
+                    initChat();
+                }
+                
+                const now = new Date();
+                const endTime = new Date(auctionData.endTime);
+                
+                if (endTime <= now && auctionData.status !== 'ended') {
+                    await processEndedAuction();
+                }
+                
+                if (currentUser) {
+                    try {
+                        const watchlistQuery = await db.collection('watchlists')
+                            .where('userId', '==', currentUser.uid)
+                            .where('auctionId', '==', auctionId)
+                            .get();
+                        isInWatchlist = !watchlistQuery.empty;
+                    } catch(err) {
+                        console.log('Error checking watchlist:', err);
+                    }
+                    updateWatchlistButton();
+                }
+                
+                renderAuctionDetails();
+                loadingDiv.style.display = 'none';
+                contentDiv.style.display = 'block';
+                
+                if (auctionData.status !== 'ended') {
+                    startCountdownTimer();
+                    generateQuickBids();
+                } else {
+                    document.getElementById('placeBidBtn').disabled = true;
+                    document.getElementById('placeBidBtn').style.opacity = '0.5';
+                    document.getElementById('timer').textContent = '00:00:00';
+                    displayAuctionEndedInfo();
+                }
+                
+                setupBidHistoryListener();
+                
+            } catch (error) {
+                console.error('Error loading auction:', error);
+                showNotification('Failed to load auction details: ' + error.message, 'error');
+            }
+        }
+
+        async function processEndedAuction() {
+            try {
+                const bidsSnapshot = await db.collection('bids')
+                    .where('auctionId', '==', auctionId)
+                    .orderBy('amount', 'desc')
+                    .limit(1)
+                    .get();
+                
+                let winner = null;
+                let winningBid = auctionData.currentBid;
+                
+                if (!bidsSnapshot.empty) {
+                    const highestBid = bidsSnapshot.docs[0].data();
+                    winner = {
+                        bidderId: highestBid.bidderId,
+                        bidderName: highestBid.bidderName || highestBid.bidderId?.substring(0, 8) || 'Anonymous',
+                        amount: highestBid.amount
+                    };
+                    winningBid = highestBid.amount;
+                }
+                
+                await db.collection('auctions').doc(auctionId).update({
+                    status: 'ended',
+                    endedAt: new Date().toISOString(),
+                    winner: winner,
+                    winningBid: winningBid
+                });
+                
+                auctionData.status = 'ended';
+                auctionData.winner = winner;
+                auctionData.winningBid = winningBid;
+                
+                if (winner && winner.bidderId) {
+                    const existingCollection = await db.collection('collections')
+                        .where('auctionId', '==', auctionId)
+                        .where('buyerId', '==', winner.bidderId)
+                        .get();
+                    
+                    if (existingCollection.empty) {
+                        await db.collection('collections').add({
+                            auctionId: auctionId,
+                            buyerId: winner.bidderId,
+                            buyerName: winner.bidderName,
+                            auctionName: auctionData.name,
+                            auctionImage: auctionData.imageUrl,
+                            finalPrice: winner.amount,
+                            sellerId: auctionData.sellerId,
+                            sellerName: auctionData.sellerName,
+                            wonAt: new Date().toISOString(),
+                            paymentStatus: 'pending',
+                            shippingStatus: 'pending'
+                        });
+                    }
+                    
+                    await db.collection('notifications').add({
+                        userId: winner.bidderId,
+                        type: 'auction_won',
+                        title: 'You Won an Auction!',
+                        message: `Congratulations! You won "${auctionData.name}" with a bid of $${winner.amount}.`,
+                        read: false,
+                        createdAt: new Date().toISOString()
+                    });
+                }
+                
+                displayAuctionEndedInfo();
+                return true;
+                
+            } catch (error) {
+                console.error('Error processing ended auction:', error);
+                return false;
+            }
+        }
+
+        function displayAuctionEndedInfo() {
+            const container = document.getElementById('auctionEndedInfo');
+            if (!container) return;
+            
+            const isWinner = currentUser && auctionData.winner && auctionData.winner.bidderId === currentUser.uid;
+            
+            if (isWinner) {
+                container.innerHTML = `<div class="winner-info"><i class="fas fa-trophy"></i><h4>🎉 You Won This Auction! 🎉</h4><p>Your winning bid: ${formatPrice(auctionData.winningBid || auctionData.currentBid)}</p><p>Check your <a href="collections.html" style="color: #2563EB;">Collections</a> to complete payment.</p></div>`;
+            } else if (auctionData.winner) {
+                container.innerHTML = `<div class="loser-info"><i class="fas fa-sad-tear"></i><h4>Auction Ended</h4><p>Winner: ${auctionData.winner.bidderName}</p><p>Winning bid: ${formatPrice(auctionData.winningBid || auctionData.currentBid)}</p><p>Better luck next time!</p></div>`;
+            } else {
+                container.innerHTML = `<div class="loser-info"><i class="fas fa-hourglass-end"></i><h4>Auction Ended</h4><p>No bids were placed on this auction.</p></div>`;
+            }
+            
+            container.style.display = 'block';
+        }
+
+        // Chat Functions
+        async function initChat() {
+            if (!currentUser || !auctionData || !auctionData.sellerId) {
+                console.log('Cannot initialize chat - missing data');
+                return;
+            }
+            
+            chatSellerId = auctionData.sellerId;
+            
+            // Don't show chat if user is the seller
+            if (currentUser.uid === chatSellerId) {
+                document.getElementById('floatingChatBtn').style.display = 'none';
+                return;
+            }
+            
+            // Create unique room ID
+            const roomId = [currentUser.uid, chatSellerId].sort().join('_');
+            chatRoomId = roomId;
+            
+            // Setup chat listener
+            setupChatListener();
+        }
+
+        function setupChatListener() {
+            if (chatUnsubscribe) {
+                chatUnsubscribe();
+            }
+            
+            const chatRef = db.collection('chats').doc(chatRoomId);
+            
+            chatUnsubscribe = chatRef.onSnapshot((doc) => {
+                if (doc.exists) {
+                    const chatData = doc.data();
+                    displayMessages(chatData.messages || []);
+                } else {
+                    // Create new chat document
+                    chatRef.set({
+                        participants: [currentUser.uid, chatSellerId],
+                        buyerId: currentUser.uid,
+                        sellerId: chatSellerId,
+                        auctionId: auctionId,
+                        auctionName: auctionData.name,
+                        createdAt: new Date().toISOString(),
+                        messages: []
+                    });
+                    displayMessages([]);
+                }
+            }, (error) => {
+                console.error('Error loading chat:', error);
+                const messagesArea = document.getElementById('chatMessagesArea');
+                if (messagesArea) {
+                    messagesArea.innerHTML = '<div class="chat-empty"><i class="fas fa-exclamation-triangle"></i><p>Error loading messages</p></div>';
+                }
+            });
+        }
+
+        function displayMessages(messages) {
+            const messagesArea = document.getElementById('chatMessagesArea');
+            if (!messagesArea) return;
+            
+            if (!messages || messages.length === 0) {
+                messagesArea.innerHTML = '<div class="chat-empty"><i class="fas fa-comments"></i><p>No messages yet. Start the conversation!</p></div>';
+                return;
+            }
+            
+            messagesArea.innerHTML = messages.map(msg => `
+                <div class="chat-message ${msg.senderId === currentUser.uid ? 'buyer' : 'seller'}">
+                    <div class="message-bubble">${escapeHtml(msg.message)}</div>
+                    <div class="message-time">${formatChatTime(msg.timestamp)}</div>
+                </div>
+            `).join('');
+            
+            // Scroll to bottom
+            messagesArea.scrollTop = messagesArea.scrollHeight;
+        }
+
+        async function sendChatMessage() {
+            const input = document.getElementById('chatMessageInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            if (!currentUser) {
+                showNotification('Please login to send messages', 'error');
+                return;
+            }
+            if (!chatRoomId) {
+                showNotification('Chat not initialized', 'error');
+                return;
+            }
+            
+            input.disabled = true;
+            
+            try {
+                const chatRef = db.collection('chats').doc(chatRoomId);
+                const newMessage = {
+                    senderId: currentUser.uid,
+                    senderName: currentUser.email,
+                    message: message,
+                    timestamp: new Date().toISOString(),
+                    read: false
+                };
+                
+                await chatRef.update({
+                    messages: firebase.firestore.FieldValue.arrayUnion(newMessage),
+                    lastMessage: message,
+                    lastMessageTime: new Date().toISOString(),
+                    lastMessageSender: currentUser.uid
+                });
+                
+                input.value = '';
+                input.disabled = false;
+                
+                // Create notification for seller
+                await db.collection('notifications').add({
+                    userId: chatSellerId,
+                    type: 'new_message',
+                    title: 'New Message',
+                    message: `${currentUser.email} sent you a message about "${auctionData.name}"`,
+                    read: false,
+                    chatRoomId: chatRoomId,
+                    auctionId: auctionId,
+                    createdAt: new Date().toISOString()
+                });
+                
+            } catch (error) {
+                console.error('Error sending message:', error);
+                showNotification('Failed to send message: ' + error.message, 'error');
+                input.disabled = false;
+            }
+        }
+
+        function formatChatTime(timestamp) {
+            if (!timestamp) return 'Just now';
+            
+            let date;
+            if (timestamp.toDate) {
+                date = timestamp.toDate();
+            } else {
+                date = new Date(timestamp);
+            }
+            
+            const now = new Date();
+            const diffMs = now - date;
+            const diffMins = Math.floor(diffMs / 60000);
+            const diffHours = Math.floor(diffMs / 3600000);
+            const diffDays = Math.floor(diffMs / 86400000);
+            
+            if (diffMins < 1) return 'Just now';
+            if (diffMins < 60) return `${diffMins} min ago`;
+            if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
+            if (diffDays < 7) return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
+            
+            return date.toLocaleDateString();
+        }
+
+        function toggleChatWindow() {
+            const chatWindow = document.getElementById('chatWindow');
+            chatWindowOpen = !chatWindowOpen;
+            
+            if (chatWindowOpen) {
+                chatWindow.classList.add('open');
+                // Scroll to bottom when opening
+                const messagesArea = document.getElementById('chatMessagesArea');
+                if (messagesArea) {
+                    messagesArea.scrollTop = messagesArea.scrollHeight;
+                }
+            } else {
+                chatWindow.classList.remove('open');
+            }
+        }
+
+        function initChatEvents() {
+            const floatingBtn = document.getElementById('floatingChatBtn');
+            const closeBtn = document.getElementById('chatCloseBtn');
+            const sendBtn = document.getElementById('chatSendBtn');
+            const messageInput = document.getElementById('chatMessageInput');
+            
+            if (floatingBtn) {
+                floatingBtn.addEventListener('click', toggleChatWindow);
+            }
+            
+            if (closeBtn) {
+                closeBtn.addEventListener('click', toggleChatWindow);
+            }
+            
+            if (sendBtn) {
+                sendBtn.addEventListener('click', sendChatMessage);
+            }
+            
+            if (messageInput) {
+                messageInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        sendChatMessage();
+                    }
+                });
+            }
+        }
+
+        // Rest of the functions (renderAuctionDetails, formatPrice, startCountdownTimer, etc.) remain the same
+        function renderAuctionDetails() {
+            const metaTags = document.getElementById('metaTags');
+            metaTags.innerHTML = `
+                <span class="tag ${auctionData.category === 'Pokemon' ? 'tag-pokemon' : ''}">${auctionData.category || 'Trading Card'}</span>
+                ${auctionData.set ? `<span class="tag">${auctionData.set}</span>` : ''}
+                ${auctionData.cardNumber ? `<span class="tag">#${auctionData.cardNumber}</span>` : ''}
+                ${auctionData.gradedBy ? `<span class="tag tag-graded">${auctionData.gradedBy} Graded</span>` : '<span class="tag">Raw / Ungraded</span>'}
+            `;
+
+            document.getElementById('cardTitle').textContent = auctionData.name || 'Unknown Card';
+            document.getElementById('sellerName').textContent = auctionData.sellerName || 'Seller';
+            document.getElementById('currentBid').textContent = formatPrice(auctionData.currentBid || auctionData.startingPrice || 0);
+            document.getElementById('minNextBid').textContent = formatPrice((auctionData.currentBid || auctionData.startingPrice || 0) + (auctionData.bidIncrement || 10));
+            document.getElementById('bidCount').textContent = auctionData.bidCount || 0;
+            document.getElementById('bidderCount').textContent = auctionData.bidderCount || 0;
+            document.getElementById('description').textContent = auctionData.description || 'No description provided.';
+            
+            const mainImage = document.getElementById('mainImage');
+            mainImage.src = auctionData.imageUrl || 'https://placehold.co/600x600?text=Card+Image';
+            mainImage.alt = auctionData.name;
+
+            const cardDetails = document.getElementById('cardDetails');
+            cardDetails.innerHTML = `
+                ${auctionData.set ? `<div class="detail-item"><span class="detail-label">Set</span><span class="detail-value">${auctionData.set}</span></div>` : ''}
+                ${auctionData.cardNumber ? `<div class="detail-item"><span class="detail-label">Card Number</span><span class="detail-value">#${auctionData.cardNumber}</span></div>` : ''}
+                ${auctionData.rarity ? `<div class="detail-item"><span class="detail-label">Rarity</span><span class="detail-value">${auctionData.rarity}</span></div>` : ''}
+                ${auctionData.year ? `<div class="detail-item"><span class="detail-label">Year</span><span class="detail-value">${auctionData.year}</span></div>` : ''}
+                ${auctionData.condition ? `<div class="detail-item"><span class="detail-label">Condition</span><span class="detail-value">${auctionData.condition}</span></div>` : ''}
+                ${auctionData.gradedBy ? `<div class="detail-item"><span class="detail-label">Graded By</span><span class="detail-value">${auctionData.gradedBy}</span></div>` : ''}
+                ${auctionData.gradingNumber ? `<div class="detail-item"><span class="detail-label">Grading Number</span><span class="detail-value">${auctionData.gradingNumber}</span></div>` : ''}
+                ${auctionData.manufacturer ? `<div class="detail-item"><span class="detail-label">Manufacturer</span><span class="detail-value">${auctionData.manufacturer}</span></div>` : ''}
+            `;
+
+            const shippingInfo = document.getElementById('shippingInfo');
+            shippingInfo.innerHTML = `
+                <div class="shipping-icon-card"><i class="fas fa-map-marker-alt"></i><div class="label">Ships From</div><div class="value">Verified Seller</div></div>
+                <div class="shipping-icon-card"><i class="fas fa-dollar-sign"></i><div class="label">Shipping Cost</div><div class="value">${formatPrice(auctionData.shippingCost || 5)}</div></div>
+                <div class="shipping-icon-card"><i class="fas fa-clock"></i><div class="label">Estimated Delivery</div><div class="value">3-7 Business Days</div></div>
+                <div class="shipping-icon-card"><i class="fas fa-undo-alt"></i><div class="label">Returns</div><div class="value">14 Days Accepted</div></div>
+                <div class="shipping-icon-card"><i class="fas fa-shield-alt"></i><div class="label">Insurance</div><div class="value">Included</div></div>
+            `;
+        }
+
+        function formatPrice(price) {
+            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 }).format(price);
+        }
+
+        function formatTimeRemaining(endTime) {
+            const now = new Date();
+            const end = new Date(endTime);
+            const diff = end - now;
+            if (diff <= 0) return 'Auction Ended';
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (86400000)) / 3600000);
+            const minutes = Math.floor((diff % 3600000) / 60000);
+            const seconds = Math.floor((diff % 60000) / 1000);
+            if (days > 0) return `${days}d ${hours}h ${minutes}m`;
+            if (hours > 0) return `${hours}h ${minutes}m ${seconds}s`;
+            return `${minutes}m ${seconds}s`;
+        }
+
+        function startCountdownTimer() {
+            const endTime = new Date(auctionData.endTime);
+            countdownInterval = setInterval(() => {
+                const now = new Date();
+                const diff = endTime - now;
+                if (diff <= 0) {
+                    clearInterval(countdownInterval);
+                    document.getElementById('timer').textContent = '00:00:00';
+                    document.getElementById('placeBidBtn').disabled = true;
+                    processEndedAuction();
+                    return;
+                }
+                document.getElementById('timer').textContent = formatTimeRemaining(auctionData.endTime);
+                if (diff < 300000 && diff > 0) {
+                    document.getElementById('timer').style.color = '#EF4444';
+                    document.getElementById('timer').style.fontWeight = 'bold';
+                }
+            }, 1000);
+        }
+
+        function generateQuickBids() {
+            const currentBid = auctionData.currentBid || auctionData.startingPrice || 0;
+            const increment = auctionData.bidIncrement || 10;
+            const increments = [increment, increment * 2, increment * 5, increment * 10];
+            const quickBidsContainer = document.getElementById('quickBids');
+            quickBidsContainer.innerHTML = increments.map(inc => `<button class="quick-bid-btn" onclick="setQuickBid(${currentBid + inc})">+${formatPrice(inc)}</button>`).join('');
+        }
+
+        window.setQuickBid = (amount) => {
+            const currentBalance = currentBuyerData?.walletBalance || 0;
+            document.getElementById('confirmBidAmount').textContent = formatPrice(amount);
+            if (amount > currentBalance) {
+                document.getElementById('insufficientFundsMsg').style.display = 'block';
+                document.getElementById('confirmBidBtn').disabled = true;
+            } else {
+                document.getElementById('insufficientFundsMsg').style.display = 'none';
+                document.getElementById('confirmBidBtn').disabled = false;
+            }
+            document.getElementById('bidModal').style.display = 'flex';
+        };
+
+        function updateWatchlistButton() {
+            const watchlistBtn = document.getElementById('watchlistBtn');
+            if (isInWatchlist) {
+                watchlistBtn.innerHTML = '<i class="fas fa-heart"></i> Saved to Watchlist';
+                watchlistBtn.style.color = '#EF4444';
+            } else {
+                watchlistBtn.innerHTML = '<i class="far fa-heart"></i> Add to Watchlist';
+                watchlistBtn.style.color = '#475569';
+            }
+        }
+
+        async function toggleWatchlistFromDetail() {
+            if (!currentUser) {
+                showNotification('Please login to add to watchlist', 'error');
+                window.location.href = 'buyer-login.html';
+                return;
+            }
+            try {
+                const watchlistQuery = await db.collection('watchlists').where('userId', '==', currentUser.uid).where('auctionId', '==', auctionId).get();
+                if (!watchlistQuery.empty) {
+                    await watchlistQuery.docs[0].ref.delete();
+                    isInWatchlist = false;
+                    showNotification('Removed from watchlist', 'success');
+                } else {
+                    await db.collection('watchlists').add({
+                        userId: currentUser.uid,
+                        auctionId: auctionId,
+                        auctionName: auctionData.name || 'Unknown Card',
+                        auctionImage: auctionData.imageUrl || '',
+                        currentBid: auctionData.currentBid || 0,
+                        bidCount: auctionData.bidCount || 0,
+                        endTime: auctionData.endTime || new Date().toISOString(),
+                        sellerName: auctionData.sellerName || 'Seller',
+                        category: auctionData.category || '',
+                        cardNumber: auctionData.cardNumber || '',
+                        condition: auctionData.condition || '',
+                        gradedBy: auctionData.gradedBy || '',
+                        addedAt: new Date().toISOString()
+                    });
+                    isInWatchlist = true;
+                    showNotification('Added to watchlist!', 'success');
+                }
+                updateWatchlistButton();
+            } catch (error) {
+                console.error('Watchlist error:', error);
+                showNotification('Error: ' + error.message, 'error');
+            }
+        }
+
+        async function placeBid() {
+            if (!currentUser) {
+                showNotification('Please login to place a bid', 'error');
+                window.location.href = 'buyer-login.html';
+                return;
+            }
+            const currentBid = auctionData.currentBid || auctionData.startingPrice || 0;
+            const increment = auctionData.bidIncrement || 10;
+            const bidAmount = currentBid + increment;
+            const currentBalance = currentBuyerData?.walletBalance || 0;
+            const endTime = new Date(auctionData.endTime);
+            const now = new Date();
+            const timeRemaining = endTime - now;
+            if (bidAmount > currentBalance) {
+                showNotification('Insufficient balance! Please deposit funds to place this bid.', 'warning');
+                document.getElementById('bidModal').style.display = 'none';
+                return;
+            }
+            const placeBidBtn = document.getElementById('confirmBidBtn');
+            placeBidBtn.disabled = true;
+            placeBidBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+            try {
+                if (timeRemaining < 120000 && timeRemaining > 0) {
+                    const newEndTime = new Date(endTime.getTime() + 120000);
+                    await db.collection('auctions').doc(auctionId).update({ endTime: newEndTime.toISOString() });
+                    auctionData.endTime = newEndTime.toISOString();
+                    showNotification('Anti-sniping activated! Auction extended by 2 minutes.', 'success');
+                    startCountdownTimer();
+                }
+                const newBalance = currentBalance - bidAmount;
+                await db.collection('buyers').doc(currentUser.uid).update({ walletBalance: newBalance });
+                currentBuyerData.walletBalance = newBalance;
+                document.getElementById('walletBalance').textContent = formatPrice(newBalance);
+                await db.collection('auctions').doc(auctionId).update({
+                    currentBid: bidAmount,
+                    bidCount: (auctionData.bidCount || 0) + 1,
+                    lastBidder: currentUser.email,
+                    lastBidderId: currentUser.uid,
+                    lastBidTime: new Date().toISOString()
+                });
+                await db.collection('bids').add({
+                    auctionId: auctionId,
+                    bidderId: currentUser.uid,
+                    bidderName: currentUser.email,
+                    amount: bidAmount,
+                    timestamp: new Date().toISOString()
+                });
+                showNotification('Bid placed successfully!', 'success');
+                document.getElementById('bidModal').style.display = 'none';
+                auctionData.currentBid = bidAmount;
+                auctionData.bidCount = (auctionData.bidCount || 0) + 1;
+                document.getElementById('currentBid').textContent = formatPrice(bidAmount);
+                document.getElementById('minNextBid').textContent = formatPrice(bidAmount + increment);
+                document.getElementById('bidCount').textContent = auctionData.bidCount;
+                generateQuickBids();
+            } catch (error) {
+                console.error('Error placing bid:', error);
+                showNotification('Failed to place bid: ' + error.message, 'error');
+            } finally {
+                placeBidBtn.disabled = false;
+                placeBidBtn.innerHTML = 'Confirm Bid';
+            }
+        }
+
+        function setupBidHistoryListener() {
+            if (bidsUnsubscribe) bidsUnsubscribe();
+            const bidsQuery = db.collection('bids').where('auctionId', '==', auctionId).orderBy('timestamp', 'desc').limit(50);
+            bidsUnsubscribe = bidsQuery.onSnapshot((snapshot) => {
+                const bids = [];
+                snapshot.forEach(doc => { const bidData = doc.data(); bids.push({ bidderName: bidData.bidderName || bidData.bidderId?.substring(0, 8) || 'Anonymous', amount: bidData.amount, timestamp: bidData.timestamp }); });
+                displayBidHistory(bids);
+                const uniqueBidders = new Set();
+                snapshot.forEach(doc => { const bidData = doc.data(); if (bidData.bidderId) uniqueBidders.add(bidData.bidderId); });
+                const bidderCount = uniqueBidders.size;
+                if (bidderCount !== auctionData.bidderCount && auctionData.status !== 'ended') document.getElementById('bidderCount').textContent = bidderCount;
+            });
+        }
+
+        function displayBidHistory(bids) {
+            const bidHistoryBody = document.getElementById('bidHistoryBody');
+            if (bids.length === 0) { bidHistoryBody.innerHTML = '<tr><td colspan="3" style="text-align: center; padding: 30px;"><i class="fas fa-gavel" style="font-size: 24px; color: #CBD5E1; margin-bottom: 8px; display: block;"></i>No bids yet<br><small style="color: #64748B;">Be the first to bid!</small></td></tr>'; return; }
+            bidHistoryBody.innerHTML = bids.map((bid, index) => `<tr><td class="${index === 0 ? 'bidder-highlight' : ''}">${index === 0 ? '🏆 ' : ''}${escapeHtml(bid.bidderName)}</td><td class="${index === 0 ? 'bidder-highlight' : ''}">${formatPrice(bid.amount)}</td><td class="${index === 0 ? 'bidder-highlight' : ''}">${formatTimeAgo(bid.timestamp)}</td></tr>`).join('');
+        }
+
+        function formatTimeAgo(timestamp) {
+            if (!timestamp) return 'Just now';
+            let date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+            const seconds = Math.floor((new Date() - date) / 1000);
+            if (seconds < 60) return 'Just now';
+            const minutes = Math.floor(seconds / 60);
+            if (minutes < 60) return `${minutes} minute${minutes > 1 ? 's' : ''} ago`;
+            const hours = Math.floor(minutes / 60);
+            if (hours < 24) return `${hours} hour${hours > 1 ? 's' : ''} ago`;
+            const days = Math.floor(hours / 24);
+            if (days < 7) return `${days} day${days > 1 ? 's' : ''} ago`;
+            return date.toLocaleDateString();
+        }
+
+        function escapeHtml(text) { if (!text) return ''; const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
+
+        function initEventListeners() {
+            document.getElementById('backBtn').addEventListener('click', () => { if (bidsUnsubscribe) bidsUnsubscribe(); if (countdownInterval) clearInterval(countdownInterval); if (chatUnsubscribe) chatUnsubscribe(); window.location.href = 'marketplace.html'; });
+            document.getElementById('shareBtn').addEventListener('click', () => { navigator.clipboard.writeText(window.location.href); showNotification('Link copied to clipboard!'); });
+            document.getElementById('watchlistBtn').addEventListener('click', toggleWatchlistFromDetail);
+            document.getElementById('placeBidBtn').addEventListener('click', () => { const currentBid = auctionData.currentBid || auctionData.startingPrice || 0; const increment = auctionData.bidIncrement || 10; const minBid = currentBid + increment; const currentBalance = currentBuyerData?.walletBalance || 0; document.getElementById('confirmBidAmount').textContent = formatPrice(minBid); if (minBid > currentBalance) { document.getElementById('insufficientFundsMsg').style.display = 'block'; document.getElementById('confirmBidBtn').disabled = true; } else { document.getElementById('insufficientFundsMsg').style.display = 'none'; document.getElementById('confirmBidBtn').disabled = false; } document.getElementById('bidModal').style.display = 'flex'; });
+            document.getElementById('confirmBidBtn').addEventListener('click', placeBid);
+            document.getElementById('cancelBid').addEventListener('click', () => document.getElementById('bidModal').style.display = 'none');
+            document.querySelectorAll('.modal-close').forEach(btn => btn.addEventListener('click', () => document.getElementById('bidModal').style.display = 'none'));
+            const userMenuBtn = document.getElementById('userMenuBtn'); const userDropdown = document.getElementById('userDropdown');
+            if (userMenuBtn) userMenuBtn.addEventListener('click', (e) => { e.stopPropagation(); userDropdown.classList.toggle('show'); });
+            document.addEventListener('click', (e) => { if (userMenuBtn && !userMenuBtn.contains(e.target) && userDropdown && !userDropdown.contains(e.target)) userDropdown.classList.remove('show'); });
+            document.getElementById('logoutBtn').addEventListener('click', async (e) => { e.preventDefault(); if (bidsUnsubscribe) bidsUnsubscribe(); if (countdownInterval) clearInterval(countdownInterval); if (chatUnsubscribe) chatUnsubscribe(); await auth.signOut(); window.location.href = '/index.html'; });
+            document.getElementById('viewSellerBtn').addEventListener('click', () => showNotification('Seller profile coming soon'));
+        }
+
+        function showNotification(message, type = 'success') {
+            const notification = document.createElement('div');
+            notification.className = `notification notification-${type}`;
+            notification.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'warning' ? 'fa-exclamation-triangle' : 'fa-exclamation-circle'}"></i> ${message}`;
+            document.body.appendChild(notification);
+            setTimeout(() => notification.classList.add('show'), 10);
+            setTimeout(() => { notification.classList.remove('show'); setTimeout(() => notification.remove(), 300); }, 3000);
+        }
+    </script>
+    <!-- Translation System -->
+<script src="/js/translations.js"></script>
+</body>
+</html>

@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>My Profile - CardArena</title>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+    
+    <!-- Cloudinary Widget -->
+    <script src="https://upload-widget.cloudinary.com/global/all.js" type="text/javascript"></script>
+    
+    <link rel="stylesheet" href="/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #F8FAFC;
+            color: #0F172A;
+        }
+        
+        .marketplace-header {
+            background: white;
+            border-bottom: 1px solid #E2E8F0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            background: rgba(255,255,255,0.98);
+        }
+        
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+        
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 24px;
+            font-weight: 700;
+            text-decoration: none;
+            color: #0F172A;
+        }
+        
+        .logo-icon {
+            font-size: 28px;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+        
+        .icon-btn {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 10px;
+            transition: all 0.2s;
+            color: #475569;
+        }
+        
+        .icon-btn:hover {
+            background: #F1F5F9;
+        }
+        
+        .user-menu {
+            position: relative;
+        }
+        
+        .user-dropdown {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            min-width: 220px;
+            display: none;
+            z-index: 1000;
+            margin-top: 8px;
+            border: 1px solid #E2E8F0;
+        }
+        
+        .user-dropdown.show {
+            display: block;
+            animation: slideDown 0.2s ease;
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .user-dropdown a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            color: #334155;
+            text-decoration: none;
+            transition: background 0.2s;
+            font-size: 14px;
+        }
+        
+        .user-dropdown a:hover {
+            background: #F8FAFC;
+        }
+        
+        .user-dropdown hr {
+            margin: 8px 0;
+            border: none;
+            border-top: 1px solid #E2E8F0;
+        }
+        
+        .profile-main {
+            padding: 60px 0;
+        }
+        
+        .profile-container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .profile-card {
+            background: white;
+            border-radius: 24px;
+            border: 1px solid #E2E8F0;
+            overflow: hidden;
+        }
+        
+        .profile-header {
+            background: linear-gradient(135deg, #2563EB, #1E40AF);
+            padding: 40px;
+            text-align: center;
+            position: relative;
+        }
+        
+        .profile-avatar {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 20px;
+        }
+        
+        .profile-avatar img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid white;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .avatar-upload-btn {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            background: #2563EB;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid white;
+        }
+        
+        .avatar-upload-btn:hover {
+            background: #1D4ED8;
+            transform: scale(1.05);
+        }
+        
+        .avatar-upload-btn i {
+            color: white;
+            font-size: 16px;
+        }
+        
+        .profile-name {
+            color: white;
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        
+        .profile-email {
+            color: rgba(255,255,255,0.9);
+            font-size: 14px;
+        }
+        
+        .profile-body {
+            padding: 32px;
+        }
+        
+        .info-section {
+            margin-bottom: 32px;
+        }
+        
+        .info-section h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #0F172A;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .info-section h3 i {
+            color: #2563EB;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .info-field {
+            background: #F8FAFC;
+            padding: 12px 16px;
+            border-radius: 12px;
+            border: 1px solid #E2E8F0;
+        }
+        
+        .info-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: #64748B;
+            margin-bottom: 4px;
+        }
+        
+        .info-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #0F172A;
+        }
+        
+        .edit-field {
+            margin-top: 8px;
+        }
+        
+        .edit-field input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #E2E8F0;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+        
+        .edit-field input:focus {
+            outline: none;
+            border-color: #2563EB;
+        }
+        
+        .edit-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        
+        .btn-icon {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        .btn-edit {
+            color: #2563EB;
+            background: #EFF6FF;
+            padding: 4px 12px;
+            margin-top: 8px;
+        }
+        
+        .btn-edit:hover {
+            background: #DBEAFE;
+        }
+        
+        .btn-save {
+            background: #10B981;
+            color: white;
+        }
+        
+        .btn-save:hover {
+            background: #059669;
+        }
+        
+        .btn-cancel {
+            background: #F1F5F9;
+            color: #475569;
+        }
+        
+        .btn-cancel:hover {
+            background: #E2E8F0;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-top: 20px;
+        }
+        
+        .stat-card {
+            background: #F8FAFC;
+            padding: 16px;
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid #E2E8F0;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #2563EB;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #64748B;
+            margin-top: 4px;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 16px;
+            margin-top: 32px;
+            padding-top: 32px;
+            border-top: 1px solid #E2E8F0;
+        }
+        
+        .btn-primary {
+            background: #2563EB;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary:hover {
+            background: #1D4ED8;
+            transform: translateY(-1px);
+        }
+        
+        .btn-secondary {
+            background: #F1F5F9;
+            color: #475569;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn-secondary:hover {
+            background: #E2E8F0;
+        }
+        
+        .loading-state {
+            text-align: center;
+            padding: 60px;
+        }
+        
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid #E2E8F0;
+            border-top-color: #2563EB;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 16px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 24px;
+            max-width: 450px;
+            width: 90%;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 24px;
+            border-bottom: 1px solid #E2E8F0;
+        }
+        
+        .modal-body {
+            padding: 24px;
+        }
+        
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            padding: 20px 24px;
+            border-top: 1px solid #E2E8F0;
+        }
+        
+        .form-group {
+            margin-bottom: 16px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #374151;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #E2E8F0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #2563EB;
+        }
+        
+        .form-group small {
+            display: block;
+            margin-top: 4px;
+            font-size: 11px;
+            color: #64748B;
+        }
+        
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: white;
+            padding: 12px 20px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 10000;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .notification-success {
+            border-left: 4px solid #10B981;
+        }
+        
+        .notification-success i {
+            color: #10B981;
+        }
+        
+        .notification-error {
+            border-left: 4px solid #EF4444;
+        }
+        
+        .notification-error i {
+            color: #EF4444;
+        }
+        
+        .notification-info {
+            border-left: 4px solid #2563EB;
+        }
+        
+        .notification-info i {
+            color: #2563EB;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 0 16px;
+            }
+            
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .profile-header {
+                padding: 30px;
+            }
+            
+            .profile-body {
+                padding: 24px;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="marketplace-header">
+        <div class="container">
+            <div class="header-top">
+                <a href="/" class="logo">
+                    <span class="logo-icon">🎴</span>
+                    <span>CardArena</span>
+                </a>
+                <div class="header-actions">
+                    <button class="icon-btn" id="backBtn">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <div class="user-menu">
+                        <button class="icon-btn" id="userMenuBtn">
+                            <i class="fas fa-user-circle"></i>
+                        </button>
+                        <div class="user-dropdown" id="userDropdown">
+                            <a href="my-bids.html"><i class="fas fa-gavel"></i> My Bids</a>
+                            <a href="watchlist.html"><i class="far fa-heart"></i> Watchlist</a>
+                            <a href="collections.html"><i class="fas fa-box"></i> Collections</a>
+                            <a href="wallet.html"><i class="fas fa-wallet"></i> Wallet</a>
+                            <a href="profile.html"><i class="fas fa-user"></i> My Profile</a>
+                            <hr>
+                            <a href="#" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="profile-main">
+        <div class="container">
+            <div class="profile-container">
+                <div id="loadingState" class="loading-state">
+                    <div class="spinner"></div>
+                    <p>Loading profile...</p>
+                </div>
+                
+                <div id="profileContent" style="display: none;">
+                    <div class="profile-card">
+                        <div class="profile-header">
+                            <div class="profile-avatar">
+                                <img id="profileAvatar" src="" alt="Profile picture">
+                                <button class="avatar-upload-btn" id="uploadAvatarBtn">
+                                    <i class="fas fa-camera"></i>
+                                </button>
+                            </div>
+                            <div class="profile-name" id="profileName">Loading...</div>
+                            <div class="profile-email" id="profileEmail">Loading...</div>
+                        </div>
+                        
+                        <div class="profile-body">
+                            <div class="info-section">
+                                <h3><i class="fas fa-user-circle"></i> Personal Information</h3>
+                                <div class="info-grid">
+                                    <div class="info-field">
+                                        <div class="info-label">Full Name</div>
+                                        <div class="info-value" id="displayFullName">-</div>
+                                        <div class="edit-field" id="editFullNameField" style="display: none;">
+                                            <input type="text" id="editFullName" placeholder="Enter your full name">
+                                            <div class="edit-actions">
+                                                <button class="btn-icon btn-save" onclick="saveFullName()">Save</button>
+                                                <button class="btn-icon btn-cancel" onclick="cancelEdit('fullName')">Cancel</button>
+                                            </div>
+                                        </div>
+                                        <button class="btn-icon btn-edit" onclick="showEditField('fullName')">Edit</button>
+                                    </div>
+                                    
+                                    <div class="info-field">
+                                        <div class="info-label">Phone Number</div>
+                                        <div class="info-value" id="displayPhone">-</div>
+                                        <div class="edit-field" id="editPhoneField" style="display: none;">
+                                            <input type="tel" id="editPhone" placeholder="Enter your phone number">
+                                            <div class="edit-actions">
+                                                <button class="btn-icon btn-save" onclick="savePhone()">Save</button>
+                                                <button class="btn-icon btn-cancel" onclick="cancelEdit('phone')">Cancel</button>
+                                            </div>
+                                        </div>
+                                        <button class="btn-icon btn-edit" onclick="showEditField('phone')">Edit</button>
+                                    </div>
+                                    
+                                    <div class="info-field">
+                                        <div class="info-label">Member Since</div>
+                                        <div class="info-value" id="memberSince">-</div>
+                                    </div>
+                                    
+                                    <div class="info-field">
+                                        <div class="info-label">User ID</div>
+                                        <div class="info-value" id="userId">-</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="info-section">
+                                <h3><i class="fas fa-chart-line"></i> Account Statistics</h3>
+                                <div class="stats-grid">
+                                    <div class="stat-card">
+                                        <div class="stat-value" id="totalBids">0</div>
+                                        <div class="stat-label">Total Bids Placed</div>
+                                    </div>
+                                    <div class="stat-card">
+                                        <div class="stat-value" id="totalWon">0</div>
+                                        <div class="stat-label">Auctions Won</div>
+                                    </div>
+                                    <div class="stat-card">
+                                        <div class="stat-value" id="totalSpent">$0</div>
+                                        <div class="stat-label">Total Spent</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="action-buttons">
+                                <button class="btn-primary" id="changePasswordBtn">
+                                    <i class="fas fa-key"></i> Change Password
+                                </button>
+                                <button class="btn-secondary" id="refreshProfileBtn">
+                                    <i class="fas fa-sync-alt"></i> Refresh
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Change Password Modal -->
+    <div id="passwordModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Change Password</h3>
+                <button class="modal-close" onclick="closePasswordModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Current Password</label>
+                    <input type="password" id="currentPassword" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label>New Password</label>
+                    <input type="password" id="newPassword" class="form-input">
+                    <small>Minimum 6 characters</small>
+                </div>
+                <div class="form-group">
+                    <label>Confirm New Password</label>
+                    <input type="password" id="confirmPassword" class="form-input">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closePasswordModal()">Cancel</button>
+                <button class="btn-primary" onclick="changePassword()">Update Password</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/firebase-config.js"></script>
+    <script src="/js/auth.js"></script>
+    <script>
+        let currentUser = null;
+        let buyerData = null;
+        let cloudinaryWidget = null;
+        
+        // Cloudinary Configuration
+        const CLOUDINARY_CLOUD_NAME = 'dwfyyh212';
+        const CLOUDINARY_UPLOAD_PRESET = 'Cardarena';
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await checkAuth();
+            if (currentUser) {
+                await loadBuyerProfile();
+                await loadUserStats();
+                initCloudinaryWidget();
+            }
+            initEventListeners();
+        });
+
+        async function checkAuth() {
+            return new Promise((resolve) => {
+                const unsubscribe = auth.onAuthStateChanged((user) => {
+                    currentUser = user;
+                    unsubscribe();
+                    console.log('Current user:', currentUser ? currentUser.email : 'No user');
+                    if (!currentUser) {
+                        showNotification('Please login to view your profile', 'error');
+                        setTimeout(() => {
+                            window.location.href = 'buyer-login.html';
+                        }, 2000);
+                    }
+                    resolve();
+                });
+            });
+        }
+
+        async function loadBuyerProfile() {
+            try {
+                const loadingDiv = document.getElementById('loadingState');
+                const contentDiv = document.getElementById('profileContent');
+                
+                const buyerDoc = await db.collection('buyers').doc(currentUser.uid).get();
+                
+                if (buyerDoc.exists) {
+                    buyerData = buyerDoc.data();
+                } else {
+                    // Create new buyer profile if doesn't exist
+                    buyerData = {
+                        uid: currentUser.uid,
+                        email: currentUser.email,
+                        fullName: currentUser.displayName || currentUser.email.split('@')[0],
+                        phone: '',
+                        avatarUrl: '',
+                        createdAt: new Date().toISOString(),
+                        totalBids: 0,
+                        totalWon: 0,
+                        totalSpent: 0
+                    };
+                    await db.collection('buyers').doc(currentUser.uid).set(buyerData);
+                }
+                
+                displayProfile();
+                loadingDiv.style.display = 'none';
+                contentDiv.style.display = 'block';
+                
+            } catch (error) {
+                console.error('Error loading profile:', error);
+                showNotification('Failed to load profile: ' + error.message, 'error');
+            }
+        }
+
+        function displayProfile() {
+            // Avatar
+            const avatarImg = document.getElementById('profileAvatar');
+            if (buyerData.avatarUrl) {
+                avatarImg.src = buyerData.avatarUrl;
+            } else {
+                avatarImg.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(buyerData.fullName || buyerData.email)}&background=2563EB&color=fff&size=120`;
+            }
+            
+            // Name and email
+            document.getElementById('profileName').textContent = buyerData.fullName || buyerData.email.split('@')[0];
+            document.getElementById('profileEmail').textContent = currentUser.email;
+            document.getElementById('displayFullName').textContent = buyerData.fullName || 'Not set';
+            document.getElementById('displayPhone').textContent = buyerData.phone || 'Not set';
+            document.getElementById('memberSince').textContent = buyerData.createdAt ? new Date(buyerData.createdAt).toLocaleDateString() : 'Just joined';
+            document.getElementById('userId').textContent = currentUser.uid.substring(0, 12) + '...';
+            
+            // Set edit field values
+            document.getElementById('editFullName').value = buyerData.fullName || '';
+            document.getElementById('editPhone').value = buyerData.phone || '';
+        }
+
+        async function loadUserStats() {
+            try {
+                // Count total bids
+                const bidsSnapshot = await db.collection('bids')
+                    .where('bidderId', '==', currentUser.uid)
+                    .get();
+                const totalBids = bidsSnapshot.size;
+                
+                // Count won auctions
+                const wonSnapshot = await db.collection('auctions')
+                    .where('lastBidderId', '==', currentUser.uid)
+                    .get();
+                
+                let totalWon = 0;
+                let totalSpent = 0;
+                wonSnapshot.forEach(doc => {
+                    const auction = doc.data();
+                    if (new Date(auction.endTime) < new Date()) {
+                        totalWon++;
+                        totalSpent += auction.currentBid || 0;
+                    }
+                });
+                
+                document.getElementById('totalBids').textContent = totalBids;
+                document.getElementById('totalWon').textContent = totalWon;
+                document.getElementById('totalSpent').textContent = formatPrice(totalSpent);
+                
+                // Update buyer data in Firestore
+                await db.collection('buyers').doc(currentUser.uid).update({
+                    totalBids: totalBids,
+                    totalWon: totalWon,
+                    totalSpent: totalSpent
+                }).catch(err => console.log('Error updating stats:', err));
+                
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        function initCloudinaryWidget() {
+            // Destroy existing widget if any
+            if (cloudinaryWidget) {
+                try {
+                    cloudinaryWidget.destroy();
+                } catch(e) {}
+            }
+            
+            cloudinaryWidget = cloudinary.createUploadWidget(
+                {
+                    cloudName: CLOUDINARY_CLOUD_NAME,
+                    uploadPreset: CLOUDINARY_UPLOAD_PRESET,
+                    sources: ['local', 'camera', 'google_drive', 'dropbox'],
+                    cropping: true,
+                    croppingAspectRatio: 1,
+                    croppingDefaultSelectionRatio: 1,
+                    maxFileSize: 5000000, // 5MB
+                    multiple: false,
+                    folder: `buyer_avatars/${currentUser.uid}`,
+                    clientAllowedFormats: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'],
+                    maxImageFileSize: 5000000,
+                    maxImageWidth: 1000,
+                    maxImageHeight: 1000,
+                    minImageWidth: 100,
+                    minImageHeight: 100,
+                    croppingShowDimensions: true,
+                    croppingShowBackButton: true,
+                    showAdvancedOptions: false,
+                    showPoweredBy: false,
+                    autoUpload: true,
+                    text: {
+                        en: {
+                            queue: {
+                                title: 'Upload Profile Picture',
+                                title_upload: 'Upload New Photo',
+                                title_upload_cancelled: 'Upload Cancelled'
+                            },
+                            crop: {
+                                title: 'Crop Your Profile Picture'
+                            }
+                        }
+                    },
+                    styles: {
+                        palette: {
+                            window: '#FFFFFF',
+                            windowBorder: '#E2E8F0',
+                            tabIcon: '#2563EB',
+                            menuIcons: '#2563EB',
+                            textDark: '#0F172A',
+                            textLight: '#FFFFFF',
+                            link: '#2563EB',
+                            action: '#2563EB',
+                            inactiveTabIcon: '#64748B',
+                            error: '#EF4444',
+                            success: '#10B981'
+                        }
+                    }
+                },
+                (error, result) => {
+                    if (error) {
+                        console.error('Cloudinary error:', error);
+                        showNotification('Upload error: ' + error.message, 'error');
+                        return;
+                    }
+                    
+                    if (result && result.event === 'success') {
+                        console.log('Upload successful:', result.info);
+                        updateProfileAvatar(result.info.secure_url);
+                    } else if (result && result.event === 'close') {
+                        console.log('Upload widget closed');
+                    }
+                }
+            );
+        }
+
+        function openCloudinaryUpload() {
+            if (cloudinaryWidget) {
+                cloudinaryWidget.open();
+            } else {
+                showNotification('Initializing upload widget, please try again', 'info');
+                initCloudinaryWidget();
+                setTimeout(() => {
+                    if (cloudinaryWidget) {
+                        cloudinaryWidget.open();
+                    }
+                }, 500);
+            }
+        }
+
+        async function updateProfileAvatar(imageUrl) {
+            try {
+                showNotification('Updating profile picture...', 'info');
+                
+                await db.collection('buyers').doc(currentUser.uid).update({
+                    avatarUrl: imageUrl
+                });
+                
+                buyerData.avatarUrl = imageUrl;
+                document.getElementById('profileAvatar').src = imageUrl;
+                
+                showNotification('Profile picture updated successfully!', 'success');
+                
+            } catch (error) {
+                console.error('Error updating avatar:', error);
+                showNotification('Failed to update profile picture: ' + error.message, 'error');
+            }
+        }
+
+        // Edit functions
+        function showEditField(field) {
+            if (field === 'fullName') {
+                document.getElementById('displayFullName').style.display = 'none';
+                document.getElementById('editFullNameField').style.display = 'block';
+            } else if (field === 'phone') {
+                document.getElementById('displayPhone').style.display = 'none';
+                document.getElementById('editPhoneField').style.display = 'block';
+            }
+        }
+
+        function cancelEdit(field) {
+            if (field === 'fullName') {
+                document.getElementById('displayFullName').style.display = 'block';
+                document.getElementById('editFullNameField').style.display = 'none';
+                document.getElementById('editFullName').value = buyerData.fullName || '';
+            } else if (field === 'phone') {
+                document.getElementById('displayPhone').style.display = 'block';
+                document.getElementById('editPhoneField').style.display = 'none';
+                document.getElementById('editPhone').value = buyerData.phone || '';
+            }
+        }
+
+        async function saveFullName() {
+            const newName = document.getElementById('editFullName').value.trim();
+            if (!newName) {
+                showNotification('Please enter a valid name', 'error');
+                return;
+            }
+            
+            try {
+                await db.collection('buyers').doc(currentUser.uid).update({
+                    fullName: newName
+                });
+                
+                buyerData.fullName = newName;
+                document.getElementById('displayFullName').textContent = newName;
+                document.getElementById('profileName').textContent = newName;
+                cancelEdit('fullName');
+                showNotification('Name updated successfully!', 'success');
+                
+            } catch (error) {
+                console.error('Error updating name:', error);
+                showNotification('Failed to update name: ' + error.message, 'error');
+            }
+        }
+
+        async function savePhone() {
+            const newPhone = document.getElementById('editPhone').value.trim();
+            
+            try {
+                await db.collection('buyers').doc(currentUser.uid).update({
+                    phone: newPhone
+                });
+                
+                buyerData.phone = newPhone;
+                document.getElementById('displayPhone').textContent = newPhone || 'Not set';
+                cancelEdit('phone');
+                showNotification('Phone number updated successfully!', 'success');
+                
+            } catch (error) {
+                console.error('Error updating phone:', error);
+                showNotification('Failed to update phone: ' + error.message, 'error');
+            }
+        }
+
+        // Password change
+        function openPasswordModal() {
+            document.getElementById('passwordModal').style.display = 'flex';
+            document.getElementById('currentPassword').value = '';
+            document.getElementById('newPassword').value = '';
+            document.getElementById('confirmPassword').value = '';
+        }
+
+        function closePasswordModal() {
+            document.getElementById('passwordModal').style.display = 'none';
+        }
+
+        async function changePassword() {
+            const currentPassword = document.getElementById('currentPassword').value;
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            
+            if (!currentPassword || !newPassword || !confirmPassword) {
+                showNotification('Please fill in all fields', 'error');
+                return;
+            }
+            
+            if (newPassword !== confirmPassword) {
+                showNotification('New passwords do not match', 'error');
+                return;
+            }
+            
+            if (newPassword.length < 6) {
+                showNotification('Password must be at least 6 characters', 'error');
+                return;
+            }
+            
+            try {
+                // Re-authenticate user
+                const credential = firebase.auth.EmailAuthProvider.credential(currentUser.email, currentPassword);
+                await currentUser.reauthenticateWithCredential(credential);
+                
+                // Update password
+                await currentUser.updatePassword(newPassword);
+                
+                showNotification('Password changed successfully!', 'success');
+                closePasswordModal();
+                
+            } catch (error) {
+                console.error('Error changing password:', error);
+                if (error.code === 'auth/wrong-password') {
+                    showNotification('Current password is incorrect', 'error');
+                } else {
+                    showNotification('Failed to change password: ' + error.message, 'error');
+                }
+            }
+        }
+
+        function formatPrice(price) {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: 2
+            }).format(price);
+        }
+
+        function initEventListeners() {
+            // Back button
+            const backBtn = document.getElementById('backBtn');
+            if (backBtn) {
+                backBtn.addEventListener('click', () => {
+                    window.location.href = 'marketplace.html';
+                });
+            }
+            
+            // Upload avatar
+            const uploadBtn = document.getElementById('uploadAvatarBtn');
+            if (uploadBtn) {
+                uploadBtn.addEventListener('click', openCloudinaryUpload);
+            }
+            
+            // Change password
+            const changePasswordBtn = document.getElementById('changePasswordBtn');
+            if (changePasswordBtn) {
+                changePasswordBtn.addEventListener('click', openPasswordModal);
+            }
+            
+            // Refresh profile
+            const refreshBtn = document.getElementById('refreshProfileBtn');
+            if (refreshBtn) {
+                refreshBtn.addEventListener('click', async () => {
+                    await loadBuyerProfile();
+                    await loadUserStats();
+                    showNotification('Profile refreshed!', 'success');
+                });
+            }
+            
+            // User menu
+            const userMenuBtn = document.getElementById('userMenuBtn');
+            const userDropdown = document.getElementById('userDropdown');
+            
+            if (userMenuBtn && userDropdown) {
+                userMenuBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    userDropdown.classList.toggle('show');
+                });
+                
+                document.addEventListener('click', (e) => {
+                    if (!userMenuBtn.contains(e.target) && !userDropdown.contains(e.target)) {
+                        userDropdown.classList.remove('show');
+                    }
+                });
+            }
+            
+            // Logout
+            const logoutBtn = document.getElementById('logoutBtn');
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', async (e) => {
+                    e.preventDefault();
+                    await auth.signOut();
+                    window.location.href = '/index.html';
+                });
+            }
+        }
+
+        function showNotification(message, type) {
+            const existingNotif = document.querySelector('.notification');
+            if (existingNotif) existingNotif.remove();
+            
+            const notification = document.createElement('div');
+            notification.className = `notification notification-${type}`;
+            notification.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'info' ? 'fa-info-circle' : 'fa-exclamation-circle'}"></i> ${message}`;
+            document.body.appendChild(notification);
+            setTimeout(() => notification.classList.add('show'), 10);
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+    </script>
+    <!-- Translation System -->
+<script src="/js/translations.js"></script>
+</body>
+</html>

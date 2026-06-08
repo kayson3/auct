@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Seller Dashboard - CardArena</title>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+    
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="seller-styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Cloudinary SDK -->
+    <script src="https://upload-widget.cloudinary.com/global/all.js" type="text/javascript"></script>
+</head>
+<body>
+    <div class="seller-container">
+        <!-- Sidebar -->
+        <aside class="seller-sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <span class="logo-icon">🎴</span>
+                    <span>CardArena</span>
+                </div>
+                <button class="sidebar-toggle" id="sidebarToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" data-page="dashboard">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#" class="nav-item" data-page="auctions">
+                    <i class="fas fa-gavel"></i>
+                    <span>My Auctions</span>
+                </a>
+                <a href="#" class="nav-item" data-page="create-auction">
+                    <i class="fas fa-plus-circle"></i>
+                    <span>Create Auction</span>
+                </a>
+                <a href="#" class="nav-item" data-page="bid-history">
+                    <i class="fas fa-history"></i>
+                    <span>Bid History</span>
+                </a>
+                <a href="#" class="nav-item" data-page="sold-items">
+                    <i class="fas fa-truck"></i>
+                    <span>Sold Items</span>
+                </a>
+                <a href="#" class="nav-item" data-page="wallet">
+                    <i class="fas fa-wallet"></i>
+                    <span>Wallet</span>
+                </a>
+                <a href="#" class="nav-item" data-page="payout">
+                    <i class="fas fa-money-bill-wave"></i>
+                    <span>Payout</span>
+                </a>
+                <a href="#" class="nav-item" data-page="inbox">
+                    <i class="fas fa-envelope"></i>
+                    <span>Messages</span>
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <a href="#" id="logoutBtn" class="nav-item">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="seller-main">
+            <header class="seller-header">
+                <div class="header-left">
+                    <h1 id="pageTitle">Dashboard</h1>
+                </div>
+                <div class="header-right">
+                    <div class="seller-info">
+                        <span id="sellerName">Loading...</span>
+                        <div class="seller-avatar">
+                            <i class="fas fa-store"></i>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="seller-content" id="contentArea">
+                <!-- Dynamic content will be loaded here -->
+                <div class="loading-spinner">Loading...</div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scanner Modal for CardSight -->
+    <div id="scannerModal" class="modal">
+        <div class="modal-content scanner-modal">
+            <div class="modal-header">
+                <h3>Scan Trading Card</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="scanner-container">
+                    <video id="scannerVideo" autoplay playsinline></video>
+                    <canvas id="scannerCanvas" style="display: none;"></canvas>
+                </div>
+                <p class="scanner-hint">Position the card within the frame to scan</p>
+                <div id="scanResult" class="scan-result"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/firebase-config.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/utils.js"></script>
+    <script src="seller-app.js"></script>
+    <!-- Translation System -->
+<script src="/js/translations.js"></script>
+</body>
+</html>
